@@ -1,0 +1,6 @@
+month,primary_use,air_temperature,site_id,square_feet,hour,day_of_week,wind_speed,dew_temperature,building_age
+7,Unknown_Campus_Type,29.0,99,80000,14,2,2.5,18.0,15
+12,Office,abc,0,invalid_sqft,3,6,,NaN,
+1,Education,55.0,2.0,5000000,13,1,-5.0,40.0,120
+8,,22.5,Unknown,,15,4,3.0,12.0,25
+,Parking,10.0,,12000,0,0,0.0,2.0,10

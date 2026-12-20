@@ -1,0 +1,20 @@
+# Raw & large data files
+data/raw/*.csv
+data/raw/*.zip
+data/processed/*.csv
+
+# Trained model binaries (optional: remove if you commit small models)
+# models/*.joblib
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+.env
+
+# OS files
+.DS_Store
+Thumbs.db

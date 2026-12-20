@@ -1,0 +1,49 @@
+{
+  "selected_sites": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "meter_type": 0,
+  "rows_before": 4911000,
+  "cols_before": 26,
+  "buildings_before": 565,
+  "missing_pct_before_top10": {
+    "floor_count": 90.88,
+    "cloud_coverage": 41.92,
+    "building_age": 34.64,
+    "year_built": 34.47,
+    "precip_depth_1_hr": 9.53,
+    "wind_direction": 3.04,
+    "sea_level_pressure": 1.27,
+    "dew_temperature": 0.09,
+    "wind_speed": 0.08,
+    "air_temperature": 0.08
+  },
+  "duplicates_removed": 0,
+  "invalid_target_removed": 0,
+  "site0_outage_cutoff": "2016-05-21",
+  "site0_outage_zeros_removed": 344577,
+  "site0_unit_converted": true,
+  "site0_kbtu_to_kwh_factor": 0.2931,
+  "remaining_zero_readings": 14897,
+  "rows_after": 4566423,
+  "cols_after": 26,
+  "buildings_after": 565,
+  "missing_pct_after_top10": {
+    "floor_count": 90.19,
+    "cloud_coverage": 41.57,
+    "building_age": 37.26,
+    "year_built": 37.07,
+    "precip_depth_1_hr": 10.25,
+    "wind_direction": 3.1,
+    "sea_level_pressure": 1.24,
+    "dew_temperature": 0.09,
+    "wind_speed": 0.09,
+    "air_temperature": 0.08
+  },
+  "sampled_rows": 120000,
+  "sampled_buildings": 80,
+  "building_profiles_count": 565
+}

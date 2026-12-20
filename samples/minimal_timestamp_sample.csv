@@ -1,0 +1,5 @@
+timestamp,site_id,primary_use,square_feet,year_built,air_temperature,dew_temperature,wind_speed
+2016-07-15 14:00:00,2,Education,150000,1995,31.0,20.0,3.0
+2016-08-20 03:00:00,1,Lodging/residential,42000,1980,19.5,13.0,1.5
+2016-12-05 09:00:00,3,Office,95000,2010,6.0,1.0,4.2
+2016-11-12 21:00:00,0,Retail,28000,,18.0,10.0,2.0

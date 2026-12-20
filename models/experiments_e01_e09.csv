@@ -1,0 +1,28 @@
+exp,task,variant,metric,cv_mean,cv_std,test_value,details,time_s
+E01_MissingValues,regression,imputer=median,RMSE,107.2314,13.3549,88.514,"CV_R2=0.4955, Test_R2=0.4692",1.003
+E01_MissingValues,regression,imputer=mean,RMSE,107.2378,13.3763,88.505,"CV_R2=0.4954, Test_R2=0.4693",1.206
+E02_Outliers,regression,no_clipping,RMSE,107.2314,13.3549,88.514,"CV_R2=0.4955, Test_R2=0.4692",1.486
+E02_Outliers,regression,iqr_clipped,RMSE,107.2644,13.3619,88.515,"CV_R2=0.4951, Test_R2=0.4692",1.752
+E03_Scaling,classification,scaler=none,ROC_AUC,0.8078,0.0288,0.8356,"CV_F1=0.4347, Test_F1=0.2472, n_iter=1000, converged=False",31.722
+E03_Scaling,classification,scaler=standard,ROC_AUC,0.8712,0.0333,0.9042,"CV_F1=0.6478, Test_F1=0.3774, n_iter=49, converged=True",1.939
+E03_Scaling,classification,scaler=minmax,ROC_AUC,0.8687,0.0312,0.9043,"CV_F1=0.6214, Test_F1=0.376, n_iter=49, converged=True",2.049
+E04_Features,regression,original_features,RMSE,106.7174,13.2765,89.971,"n_input_cols=11, CV_R2=0.5011, Test_R2=0.4516",0.601
+E04_Features,regression,engineered_features,RMSE,107.2314,13.3549,88.514,"n_input_cols=20, CV_R2=0.4955, Test_R2=0.4692",1.053
+E05_PCA,regression,without_pca,RMSE,107.2314,13.3549,88.514,"features=34, CV_R2=0.4955, Test_R2=0.4692",1.074
+E05_PCA,regression,with_pca_95,RMSE,127.0238,17.2654,110.085,"features=34->18 (95.65% var), CV_R2=0.2945, Test_R2=0.179",1.048
+E06_Tuning,classification,dt_clf_default,ROC_AUC,0.9073,0.0423,0.8748,"unpruned, CV_F1=0.8579, Test_F1=0.8142",2.194
+E06_Tuning,classification,dt_clf_tuned_5fold,ROC_AUC,0.9666,0.0244,0.9524,"Test_F1=0.8, params={'model__min_samples_leaf': 50, 'model__max_depth': 10, 'model__criterion': 'gini'}",8.761
+E06_Tuning,regression,dt_reg_default,RMSE,63.0398,32.0317,53.157,"unpruned, CV_R2=0.7661, Test_R2=0.8086",3.539
+E06_Tuning,regression,dt_reg_tuned_5fold,RMSE,53.397,20.808,51.895,"Test_R2=0.8176, params={'model__min_samples_leaf': 5, 'model__max_depth': 14}",5.596
+E07_Ensemble,classification,single_dt_clf_d3,ROC_AUC,0.8571,0.0208,0.8634,"base_depth=3, min_leaf=10, CV_F1=0.6082, Test_F1=0.6302",1.074
+E07_Ensemble,classification,adaboost_clf_d3_50,ROC_AUC,0.9479,0.0179,0.9538,"base_depth=3, min_leaf=10, CV_F1=0.7633, Test_F1=0.7816",27.305
+E07_Ensemble,regression,single_dt_reg_d4,RMSE,100.2872,21.9794,75.767,"base_depth=4, min_leaf=10, CV_R2=0.5377, Test_R2=0.6111",1.149
+E07_Ensemble,regression,adaboost_reg_d4_50,RMSE,83.3176,17.9909,74.495,"base_depth=4, min_leaf=10, CV_R2=0.6798, Test_R2=0.624",27.639
+E08_Initialization,clustering,"k=2, init=random_5seeds",mean_Silhouette,,,0.5751,"sil_std=0.0204, inertia=3769.8+/-4.6, n_iter=18.6+/-7.4",0.1215
+E08_Initialization,clustering,"k=2, init=k-means++_5seeds",mean_Silhouette,,,0.5004,"sil_std=0.1557, inertia=3870.0+/-199.3, n_iter=11.4+/-5.5",0.0527
+E08_Initialization,clustering,"k=4, init=random_5seeds",mean_Silhouette,,,0.2053,"sil_std=0.0156, inertia=2870.3+/-33.6, n_iter=19.2+/-3.0",0.0523
+E08_Initialization,clustering,"k=4, init=k-means++_5seeds",mean_Silhouette,,,0.2003,"sil_std=0.0191, inertia=2874.5+/-31.6, n_iter=11.0+/-5.2",0.0541
+E09_Clustering,clustering,"k=2, kmeans_plus_plus",Silhouette,,,0.5649,"DB=1.0424, CH=179.05, sizes={0: 534, 1: 31}",0.022
+E09_Clustering,clustering,"k=2, hierarchical_ward",Silhouette,,,0.672,"DB=0.651, CH=158.19, sizes={0: 553, 1: 12}",0.0344
+E09_Clustering,clustering,"k=4, kmeans_plus_plus",Silhouette,,,0.2068,"DB=1.4325, CH=141.06, sizes={0: 135, 1: 206, 2: 208, 3: 16}",0.0241
+E09_Clustering,clustering,"k=4, hierarchical_ward",Silhouette,,,0.1868,"DB=1.5763, CH=124.43, sizes={0: 294, 1: 72, 2: 187, 3: 12}",0.0071

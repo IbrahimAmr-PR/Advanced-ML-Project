@@ -1,0 +1,60 @@
+{
+  "shap": {
+    "clf_method": "xgboost.pred_contribs",
+    "clf_top_feature": "num__square_feet",
+    "reg_method": "xgboost.pred_contribs",
+    "reg_top_feature": "num__square_feet",
+    "sample_size": 500
+  },
+  "robustness": {
+    "total_rows": 40,
+    "conditions": [
+      "clean_baseline",
+      "missing_values",
+      "gaussian_noise",
+      "extreme_outliers"
+    ]
+  },
+  "dynamic_threshold": {
+    "xgboost_clf": {
+      "selected_threshold_dev_val": 0.65,
+      "val_f1_at_selected": 0.9071,
+      "test_at_0.50": {
+        "Accuracy": 0.9336,
+        "Precision": 0.8903,
+        "Recall": 0.7892,
+        "F1": 0.8367,
+        "Specificity": 0.9733,
+        "ROC_AUC": 0.9766
+      },
+      "test_at_selected": {
+        "Accuracy": 0.9341,
+        "Precision": 0.9226,
+        "Recall": 0.7579,
+        "F1": 0.8322,
+        "Specificity": 0.9825,
+        "ROC_AUC": 0.9766
+      }
+    },
+    "logistic_regression": {
+      "selected_threshold_dev_val": 0.35,
+      "val_f1_at_selected": 0.6765,
+      "test_at_0.50": {
+        "Accuracy": 0.8199,
+        "Precision": 0.741,
+        "Recall": 0.2531,
+        "F1": 0.3774,
+        "Specificity": 0.9757,
+        "ROC_AUC": 0.9042
+      },
+      "test_at_selected": {
+        "Accuracy": 0.8383,
+        "Precision": 0.6938,
+        "Recall": 0.4479,
+        "F1": 0.5444,
+        "Specificity": 0.9457,
+        "ROC_AUC": 0.9042
+      }
+    }
+  }
+}

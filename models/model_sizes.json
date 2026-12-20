@@ -1,0 +1,38 @@
+{
+  "adaboost_clf.joblib": {
+    "bytes": 62886,
+    "kb": 61.41
+  },
+  "adaboost_reg.joblib": {
+    "bytes": 132434,
+    "kb": 129.33
+  },
+  "decision_tree_clf.joblib": {
+    "bytes": 31668,
+    "kb": 30.93
+  },
+  "decision_tree_reg.joblib": {
+    "bytes": 72220,
+    "kb": 70.53
+  },
+  "kmeans_plus_plus.joblib": {
+    "bytes": 7606,
+    "kb": 7.43
+  },
+  "linear_regression.joblib": {
+    "bytes": 5922,
+    "kb": 5.78
+  },
+  "logistic_regression.joblib": {
+    "bytes": 5962,
+    "kb": 5.82
+  },
+  "xgboost_clf.joblib": {
+    "bytes": 501166,
+    "kb": 489.42
+  },
+  "xgboost_reg.joblib": {
+    "bytes": 708772,
+    "kb": 692.16
+  }
+}
