@@ -1,10 +1,12 @@
 """
 Streamlit web application for the Smart Energy Analytics ML System.
 
-Modern, executive-ready dashboard integrating trained pipelines, E01-E09
-controlled experiments, building clustering + new-building assignment,
-Notebook 02 diagnostic figures, and all 3 bonus challenges (Exact TreeSHAP,
-Robustness Testing, Dynamic Decision Threshold).
+Simplified, user-friendly 5-page design:
+  1. Home & Overview       - Project snapshot, KPIs, and quick-start guide
+  2. Predict Energy        - ONE unified form (presets + 5 simple inputs -> kWh + Peak Alert + SHAP)
+  3. Batch CSV Upload      - Guided 3-step CSV scoring with peak filter and download
+  4. Insights & Clusters   - Interactive EDA + Building Clusters (+ plot new building star)
+  5. Models & Bonus Lab    - Comparison tables, E01-E09, diagnostic plots, SHAP, Robustness, Threshold
 
 Does NOT retrain any models on startup.
 """
@@ -21,7 +23,6 @@ import plotly.graph_objects as go
 import streamlit as st
 from sklearn.metrics import confusion_matrix
 
-# Allow importing shared modules from src/ regardless of launch working directory
 APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -63,19 +64,19 @@ BRAND_NAVY = "#0b2545"
 BRAND_AMBER = "#d97706"
 BRAND_RED = "#dc2626"
 BRAND_GREEN = "#059669"
-PLOT_PALETTE = ["#0b4f6c", "#0ea5a4", "#f59e0b", "#6366f1", "#dc2626", "#059669"]
+PLOT_PALETTE = [BRAND_PRIMARY, BRAND_TEAL, "#f59e0b", "#6366f1", BRAND_RED, BRAND_GREEN]
 
 REG_MODELS = {
-    "XGBoost Regressor": "xgboost_reg",
-    "Decision Tree Regressor": "decision_tree_reg",
-    "AdaBoost Regressor": "adaboost_reg",
+    "XGBoost (Best)": "xgboost_reg",
+    "Decision Tree": "decision_tree_reg",
+    "AdaBoost": "adaboost_reg",
     "Linear Regression": "linear_regression",
 }
 
 CLF_MODELS = {
-    "XGBoost Classifier": "xgboost_clf",
-    "Decision Tree Classifier": "decision_tree_clf",
-    "AdaBoost Classifier": "adaboost_clf",
+    "XGBoost (Best)": "xgboost_clf",
+    "Decision Tree": "decision_tree_clf",
+    "AdaBoost": "adaboost_clf",
     "Logistic Regression": "logistic_regression",
 }
 
@@ -95,216 +96,127 @@ BUILDING_TYPES = [
     "Unknown",
 ]
 
+DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
+
+SCENARIO_PRESETS = {
+    "🏫 Campus Building": {
+        "site_id": "0", "primary_use": "Education", "square_feet": 75000.0,
+        "air_temperature": 24.0, "hour": 11, "day": "Wednesday", "month": "October",
+        "building_age": 25.0, "dew_temperature": 15.0, "wind_speed": 2.5,
+    },
+    "🏢 Peak Summer Office": {
+        "site_id": "2", "primary_use": "Office", "square_feet": 180000.0,
+        "air_temperature": 33.0, "hour": 14, "day": "Tuesday", "month": "August",
+        "building_age": 12.0, "dew_temperature": 21.0, "wind_speed": 2.0,
+    },
+    "🌙 Quiet Winter Night": {
+        "site_id": "3", "primary_use": "Public services", "square_feet": 22000.0,
+        "air_temperature": 6.0, "hour": 2, "day": "Sunday", "month": "December",
+        "building_age": 45.0, "dew_temperature": 1.0, "wind_speed": 4.0,
+    },
+}
+
 
 # ---------------------------------------------------------------------------
-# Design System & UI Helpers
+# Clean, Friendly Design System
 # ---------------------------------------------------------------------------
 
 def inject_styles():
-    """Apply a clean, modern Smart Energy design theme (no external CDNs)."""
     st.markdown(
         f"""
         <style>
-          /* Page canvas */
-          .stApp {{
-            background-color: #f4f7fb;
-          }}
-          .block-container {{
-            padding-top: 1.4rem;
-            padding-bottom: 2.5rem;
-            max-width: 1280px;
-          }}
+          .stApp {{ background-color: #f4f7fb; }}
+          .block-container {{ padding-top: 1.35rem; padding-bottom: 2.5rem; max-width: 1220px; }}
 
-          /* Dark executive sidebar */
           [data-testid="stSidebar"] {{
             background: linear-gradient(180deg, {BRAND_NAVY} 0%, #10325a 100%);
           }}
-          [data-testid="stSidebar"] * {{
-            color: #e8f1f8;
-          }}
-          [data-testid="stSidebar"] hr {{
-            border-color: rgba(255,255,255,0.14);
-          }}
+          [data-testid="stSidebar"] * {{ color: #e8f1f8; }}
+          [data-testid="stSidebar"] hr {{ border-color: rgba(255,255,255,0.16); }}
           [data-testid="stSidebar"] [data-baseweb="radio"] label {{
-            padding: 6px 10px;
-            border-radius: 8px;
-            margin-bottom: 2px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-bottom: 4px;
+            font-size: 0.96rem;
             transition: background 0.15s ease;
           }}
           [data-testid="stSidebar"] [data-baseweb="radio"] label:hover {{
-            background: rgba(14, 165, 164, 0.22);
+            background: rgba(14, 165, 164, 0.25);
           }}
 
-          /* Hero banner */
           .se-hero {{
             background: linear-gradient(125deg, {BRAND_NAVY} 0%, {BRAND_PRIMARY} 58%, {BRAND_TEAL} 100%);
             color: #ffffff;
-            padding: 1.7rem 2rem;
+            padding: 1.8rem 2rem;
             border-radius: 16px;
             margin-bottom: 1.25rem;
-            box-shadow: 0 10px 28px rgba(11, 37, 69, 0.16);
+            box-shadow: 0 10px 26px rgba(11, 37, 69, 0.14);
           }}
-          .se-hero-kicker {{
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 1.3px;
-            text-transform: uppercase;
-            color: #a7f3d0;
-            margin-bottom: 0.35rem;
-          }}
-          .se-hero h1 {{
-            color: #ffffff !important;
-            font-size: 2rem !important;
-            font-weight: 800 !important;
-            margin: 0 0 0.45rem 0 !important;
-            padding: 0 !important;
-            line-height: 1.15;
-          }}
-          .se-hero p {{
-            color: #e2eff8;
-            font-size: 0.96rem;
-            margin: 0 0 0.9rem 0;
-            max-width: 820px;
-          }}
-          .se-chip-row {{
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.45rem;
-          }}
-          .se-chip {{
-            background: rgba(255,255,255,0.16);
-            border: 1px solid rgba(255,255,255,0.24);
-            color: #ffffff;
-            font-size: 0.75rem;
-            font-weight: 600;
-            padding: 0.22rem 0.68rem;
-            border-radius: 999px;
-          }}
+          .se-hero h1 {{ color: #fff !important; font-size: 2rem !important; font-weight: 800 !important; margin: 0 0 0.45rem 0 !important; }}
+          .se-hero p {{ color: #e2eff8; font-size: 0.98rem; margin: 0; max-width: 780px; }}
 
-          /* Page header */
           .se-page-header {{
             margin-bottom: 1rem;
-            padding-bottom: 0.6rem;
+            padding-bottom: 0.55rem;
             border-bottom: 2px solid #dbe6f0;
           }}
-          .se-kicker {{
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 1.2px;
-            text-transform: uppercase;
-            color: {BRAND_TEAL};
-          }}
-          .se-page-title {{
-            font-size: 1.65rem;
-            font-weight: 800;
-            color: {BRAND_NAVY};
-            margin: 0.1rem 0 0.2rem 0;
-          }}
-          .se-page-desc {{
-            font-size: 0.92rem;
-            color: #4f6275;
-            margin: 0;
-          }}
+          .se-page-title {{ font-size: 1.65rem; font-weight: 800; color: {BRAND_NAVY}; margin: 0; }}
+          .se-page-desc {{ font-size: 0.94rem; color: #526578; margin: 0.2rem 0 0 0; }}
 
-          /* KPI cards */
           .se-card {{
             background: #ffffff;
             border: 1px solid #e1e9f2;
             border-left: 4px solid {BRAND_PRIMARY};
             border-radius: 12px;
             padding: 0.95rem 1.05rem;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
             margin-bottom: 0.65rem;
             height: 100%;
           }}
-          .se-card-label {{
-            font-size: 0.76rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #607387;
-            margin-bottom: 0.22rem;
-          }}
-          .se-card-val {{
-            font-size: 1.48rem;
-            font-weight: 800;
-            color: {BRAND_NAVY};
-            line-height: 1.2;
-          }}
-          .se-card-sub {{
-            font-size: 0.78rem;
-            color: #5b7083;
-            margin-top: 0.2rem;
-          }}
+          .se-card-label {{ font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #607387; }}
+          .se-card-val {{ font-size: 1.5rem; font-weight: 800; color: {BRAND_NAVY}; margin: 0.18rem 0; }}
+          .se-card-sub {{ font-size: 0.8rem; color: #5b7083; }}
 
-          /* Highlight callout panel */
-          .se-panel {{
-            background: #ffffff;
-            border: 1px solid #e1e9f2;
-            border-radius: 12px;
-            padding: 1rem 1.2rem;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-            margin: 0.6rem 0 1rem 0;
-          }}
           .se-result-banner {{
             border-radius: 14px;
             padding: 1.15rem 1.35rem;
-            margin: 0.8rem 0;
+            margin: 0.6rem 0;
             border: 1px solid transparent;
           }}
-          .se-result-peak {{
-            background: #fff7ed;
-            border-color: #fdba74;
-            color: #9a3412;
-          }}
-          .se-result-normal {{
-            background: #ecfdf5;
-            border-color: #6ee7b7;
-            color: #065f46;
-          }}
-          .se-result-info {{
-            background: #eff6ff;
-            border-color: #93c5fd;
-            color: #1e3a8a;
-          }}
-          .se-sidebar-brand {{
-            background: rgba(255,255,255,0.08);
-            border: 1px solid rgba(255,255,255,0.14);
-            border-radius: 12px;
-            padding: 0.85rem 0.95rem;
-            margin-bottom: 0.85rem;
-          }}
-          .se-sidebar-status {{
-            background: rgba(14,165,164,0.14);
-            border: 1px solid rgba(14,165,164,0.35);
-            border-radius: 10px;
-            padding: 0.65rem 0.8rem;
-            font-size: 0.78rem;
-            line-height: 1.45;
-          }}
+          .se-result-peak {{ background: #fff7ed; border-color: #fdba74; color: #9a3412; }}
+          .se-result-normal {{ background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }}
+          .se-result-info {{ background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }}
 
-          /* Primary button polish */
-          .stButton > button, .stFormSubmitButton > button, .stDownloadButton > button {{
-            border-radius: 10px !important;
-            font-weight: 600 !important;
-          }}
-          .stFormSubmitButton > button {{
-            background: linear-gradient(90deg, {BRAND_PRIMARY}, {BRAND_TEAL}) !important;
-            color: #ffffff !important;
-            border: none !important;
-            padding: 0.52rem 1.2rem !important;
-          }}
-          div[data-testid="stForm"] {{
+          .se-step {{
             background: #ffffff;
             border: 1px solid #e1e9f2;
-            border-radius: 14px;
+            border-radius: 12px;
+            padding: 0.9rem 1.1rem;
+            margin-bottom: 0.6rem;
+            font-size: 0.9rem;
+            color: #2c3e50;
+          }}
+          .se-sidebar-brand {{
+            background: rgba(255,255,255,0.09);
+            border: 1px solid rgba(255,255,255,0.16);
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+            margin-bottom: 0.9rem;
+          }}
+          .stButton > button, .stDownloadButton > button {{ border-radius: 10px !important; font-weight: 600 !important; }}
+          .stFormSubmitButton > button {{
+            background: linear-gradient(90deg, {BRAND_PRIMARY}, {BRAND_TEAL}) !important;
+            color: #ffffff !important; border: none !important; border-radius: 10px !important;
+            font-weight: 700 !important; padding: 0.55rem 1.25rem !important;
+          }}
+          div[data-testid="stForm"] {{
+            background: #ffffff; border: 1px solid #e1e9f2; border-radius: 14px;
             padding: 1.15rem 1.2rem 0.75rem 1.2rem;
             box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-          }}
-          /* Tabs styling */
-          button[data-baseweb="tab"] {{
-            font-weight: 600 !important;
-            font-size: 0.92rem !important;
           }}
         </style>
         """,
@@ -312,15 +224,10 @@ def inject_styles():
     )
 
 
-def page_header(kicker: str, title: str, desc: str):
+def page_header(title: str, desc: str):
     st.markdown(
-        f"""
-        <div class="se-page-header">
-          <div class="se-kicker">{kicker}</div>
-          <div class="se-page-title">{title}</div>
-          <p class="se-page-desc">{desc}</p>
-        </div>
-        """,
+        f'<div class="se-page-header"><div class="se-page-title">{title}</div>'
+        f'<p class="se-page-desc">{desc}</p></div>',
         unsafe_allow_html=True,
     )
 
@@ -328,28 +235,23 @@ def page_header(kicker: str, title: str, desc: str):
 def kpi_card(label: str, value: str, sub: str = "", accent: str = BRAND_PRIMARY):
     sub_html = f'<div class="se-card-sub">{sub}</div>' if sub else ""
     st.markdown(
-        f"""
-        <div class="se-card" style="border-left-color:{accent};">
-          <div class="se-card-label">{label}</div>
-          <div class="se-card-val">{value}</div>
-          {sub_html}
-        </div>
-        """,
+        f'<div class="se-card" style="border-left-color:{accent};">'
+        f'<div class="se-card-label">{label}</div>'
+        f'<div class="se-card-val">{value}</div>{sub_html}</div>',
         unsafe_allow_html=True,
     )
 
 
-def style_fig(fig: go.Figure, height: int = 380) -> go.Figure:
-    """Apply consistent crisp dashboard styling to every Plotly figure."""
+def style_fig(fig: go.Figure, height: int = 350) -> go.Figure:
     fig.update_layout(
         template="plotly_white",
         height=height,
-        margin=dict(l=16, r=16, t=48, b=16),
+        margin=dict(l=16, r=16, t=46, b=16),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="#ffffff",
         title_font=dict(size=14, color=BRAND_NAVY),
         font=dict(color="#2c3e50", size=12),
-        legend=dict(orientation="h", yanchor="bottom", y=-0.24, xanchor="center", x=0.5),
+        legend=dict(orientation="h", yanchor="bottom", y=-0.26, xanchor="center", x=0.5),
     )
     fig.update_xaxes(gridcolor="#edf2f7", zerolinecolor="#cbd5e1")
     fig.update_yaxes(gridcolor="#edf2f7", zerolinecolor="#cbd5e1")
@@ -404,38 +306,123 @@ def load_energy_data():
 
 def _render_local_shap(explanation: dict, unit_label: str = ""):
     contrib_df = pd.DataFrame(explanation["top_contributions"]).iloc[::-1]
-    contrib_df["impact"] = np.where(contrib_df["shap_value"] >= 0, "Increases prediction", "Decreases prediction")
+    contrib_df["feature"] = contrib_df["feature"].str.replace("num__", "", regex=False).str.replace("cat__", "", regex=False)
+    contrib_df["impact"] = np.where(contrib_df["shap_value"] >= 0, "Pushes higher", "Pushes lower")
     fig = px.bar(
-        contrib_df,
-        x="shap_value",
-        y="feature",
-        color="impact",
-        orientation="h",
-        color_discrete_map={"Increases prediction": BRAND_RED, "Decreases prediction": BRAND_PRIMARY},
-        title=f"Top Feature Contributions ({explanation['method']})",
-        labels={"shap_value": f"SHAP Contribution {unit_label}".strip(), "feature": ""},
+        contrib_df, x="shap_value", y="feature", color="impact", orientation="h",
+        color_discrete_map={"Pushes higher": BRAND_RED, "Pushes lower": BRAND_PRIMARY},
+        title="Why did the model predict this?",
+        labels={"shap_value": f"Impact {unit_label}".strip(), "feature": ""},
     )
-    st.plotly_chart(style_fig(fig, height=310), width="stretch")
+    st.plotly_chart(style_fig(fig, height=290), width="stretch")
 
 
-def _building_input_form(form_key: str, default_temp: float = 22.0, default_dew: float = 14.0, button_label: str = "Predict"):
-    with st.form(form_key):
-        st.caption("Enter building profile, weather conditions, and forecast timestamp:")
+# ---------------------------------------------------------------------------
+# Page 1: Home & Overview
+# ---------------------------------------------------------------------------
+
+def render_home(metrics, audit):
+    st.markdown(
+        """
+        <div class="se-hero">
+          <h1>⚡ Smart Energy Analytics</h1>
+          <p>
+            Predict hourly electricity usage, spot peak-demand hours early, and group similar
+            buildings in seconds — no coding needed.
+          </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if audit and metrics:
+        reg_df = pd.DataFrame(metrics["regression"]).T
+        clf_df = pd.DataFrame(metrics["classification"]).T
+        best_r = reg_df["RMSE"].idxmin()
+        best_c = clf_df["ROC_AUC"].idxmax()
+
+        c1, c2, c3, c4 = st.columns(4)
+        with c1:
+            kpi_card("Cleaned Readings", f"{audit['rows_after']:,}", f"{audit['building_profiles_count']} buildings analyzed", BRAND_PRIMARY)
+        with c2:
+            kpi_card("Best Forecast Error", f"{reg_df.loc[best_r, 'RMSE']:.1f} kWh", f"{best_r.replace('_',' ').title()} (R² {reg_df.loc[best_r, 'R2']:.3f})", BRAND_GREEN)
+        with c3:
+            kpi_card("Best Peak Detector", f"{clf_df.loc[best_c, 'ROC_AUC']:.3f} AUC", f"F1 {clf_df.loc[best_c, 'F1']:.3f} @ 0.50", BRAND_TEAL)
+        with c4:
+            kpi_card("Peak Cutoff", f"{metrics['peak_threshold_train_q75']:.1f} kWh", "Learned on dev data only", BRAND_AMBER)
+
+    st.markdown("### How to use this app (in 3 quick steps)")
+    g1, g2, g3 = st.columns(3)
+    with g1:
+        st.markdown('<div class="se-step"><b>1. ⚡ Predict Energy</b><br>Click a ready scenario (or enter 5 fields) to get <b>kWh usage + Peak Risk</b> in one click.</div>', unsafe_allow_html=True)
+    with g2:
+        st.markdown('<div class="se-step"><b>2. 📁 Batch CSV Upload</b><br>Upload any CSV (even messy ones!) and download all predictions back as a CSV.</div>', unsafe_allow_html=True)
+    with g3:
+        st.markdown('<div class="se-step"><b>3. 📊 Insights & 🧪 Lab</b><br>Explore building patterns, clusters, E01–E09 experiments, SHAP, robustness, and threshold tuning.</div>', unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------------------
+# Page 2: Unified Single Prediction (Regression + Classification + Explain)
+# ---------------------------------------------------------------------------
+
+def render_predict(metrics, bonus_summary):
+    peak_thr = float(metrics["peak_threshold_train_q75"]) if metrics else 134.06
+    page_header(
+        "⚡ Predict Building Energy",
+        "Pick a ready example or type 5 simple details — get both electricity usage (kWh) and peak-hour risk at once.",
+    )
+
+    # Initialize session defaults from Campus Building preset
+    if "pred_vals" not in st.session_state:
+        st.session_state["pred_vals"] = dict(SCENARIO_PRESETS["🏫 Campus Building"])
+
+    # 1-click preset buttons
+    st.caption("Quick examples (click to fill automatically):")
+    pcols = st.columns(len(SCENARIO_PRESETS))
+    for col, (label, preset) in zip(pcols, SCENARIO_PRESETS.items()):
+        if col.button(label, width="stretch"):
+            st.session_state["pred_vals"] = dict(preset)
+            st.rerun()
+
+    v = st.session_state["pred_vals"]
+
+    # Simple form: only 5 everyday fields visible; technical weather tucked into expander
+    with st.form("unified_predict_form"):
         c1, c2, c3 = st.columns(3)
-        site_id = c1.selectbox("Site ID", ["0", "1", "2", "3", "Unknown"])
-        primary_use = c2.selectbox("Primary Building Use", BUILDING_TYPES)
-        square_feet = c3.number_input("Floor Area (sq ft)", min_value=100.0, value=60000.0, step=1000.0)
+        primary_use = c1.selectbox(
+            "Building Type",
+            BUILDING_TYPES,
+            index=BUILDING_TYPES.index(v["primary_use"]) if v["primary_use"] in BUILDING_TYPES else 0,
+        )
+        square_feet = c2.number_input("Floor Area (sq ft)", min_value=100.0, value=float(v["square_feet"]), step=5000.0)
+        air_temp = c3.number_input("Outside Temperature (°C)", value=float(v["air_temperature"]), step=1.0)
 
-        building_age = c1.number_input("Building Age (years)", min_value=0.0, max_value=200.0, value=25.0)
-        air_temp = c2.number_input("Air Temperature (°C)", value=default_temp)
-        dew_temp = c3.number_input("Dew Temperature (°C)", value=default_dew)
+        d1, d2, d3 = st.columns(3)
+        month_name = d1.selectbox("Month", MONTH_NAMES, index=MONTH_NAMES.index(v["month"]))
+        day_name = d2.selectbox("Day of Week", DAY_NAMES, index=DAY_NAMES.index(v["day"]))
+        hour = d3.slider("Hour of Day (0 = midnight, 12 = noon)", 0, 23, int(v["hour"]))
 
-        wind_speed = c1.number_input("Wind Speed (m/s)", min_value=0.0, value=2.5)
-        hour = c2.slider("Hour of Day", 0, 23, 14)
-        day_of_week = c3.slider("Day of Week (0=Mon, 6=Sun)", 0, 6, 2)
-        month = st.slider("Month", 1, 12, 7)
+        with st.expander("Advanced options (optional — smart defaults already set)"):
+            a1, a2, a3, a4 = st.columns(4)
+            site_opts = ["0", "1", "2", "3", "Unknown"]
+            site_id = a1.selectbox("Site ID", site_opts, index=site_opts.index(v["site_id"]))
+            building_age = a2.number_input("Building Age (years)", min_value=0.0, max_value=200.0, value=float(v["building_age"]))
+            dew_temp = a3.number_input("Dew Point (°C)", value=float(v["dew_temperature"]))
+            wind_speed = a4.number_input("Wind Speed (m/s)", min_value=0.0, value=float(v["wind_speed"]))
 
-        submitted = st.form_submit_button(button_label)
+            m1, m2, m3 = st.columns(3)
+            reg_label = m1.selectbox("Forecast Model", list(REG_MODELS.keys()))
+            clf_label = m2.selectbox("Peak Alert Model", list(CLF_MODELS.keys()))
+            clf_key_preview = CLF_MODELS[clf_label]
+            default_thr = 0.50
+            if bonus_summary and clf_key_preview in bonus_summary.get("dynamic_threshold", {}):
+                default_thr = float(bonus_summary["dynamic_threshold"][clf_key_preview]["selected_threshold_dev_val"])
+            threshold = m3.slider("Alert Sensitivity (Threshold)", 0.10, 0.90, default_thr, 0.05)
+
+        submitted = st.form_submit_button("⚡ Get Prediction Now")
+
+    if not submitted:
+        return
 
     raw_row = pd.DataFrame([{
         "site_id": site_id,
@@ -446,367 +433,117 @@ def _building_input_form(form_key: str, default_temp: float = 22.0, default_dew:
         "dew_temperature": dew_temp,
         "wind_speed": wind_speed,
         "hour": hour,
-        "day_of_week": day_of_week,
-        "month": month,
+        "day_of_week": DAY_NAMES.index(day_name),
+        "month": MONTH_NAMES.index(month_name) + 1,
     }])
-    return submitted, raw_row
 
-
-# ---------------------------------------------------------------------------
-# 1. Overview
-# ---------------------------------------------------------------------------
-
-def render_overview(metrics, audit, bonus_summary):
-    st.markdown(
-        """
-        <div class="se-hero">
-          <div class="se-hero-kicker">Benha National University · Advanced Machine Learning</div>
-          <h1>⚡ Smart Energy Analytics</h1>
-          <p>
-            End-to-end decision-support platform for forecasting hourly building electricity demand,
-            detecting peak-load hours early, and segmenting building portfolios — powered by
-            reproducible, leak-free pipelines trained on the <b>ASHRAE Great Energy Predictor III</b> dataset.
-          </p>
-          <div class="se-chip-row">
-            <span class="se-chip">4 Sites · 565 Buildings</span>
-            <span class="se-chip">Chronological 80/20 Split</span>
-            <span class="se-chip">5-Fold TimeSeriesSplit CV</span>
-            <span class="se-chip">E01–E09 Experiments</span>
-            <span class="se-chip">3/3 Bonus Challenges</span>
-          </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    if audit:
-        c1, c2, c3, c4 = st.columns(4)
-        with c1:
-            kpi_card("Cleaned Readings", f"{audit['rows_after']:,}", "Electricity (meter == 0)", BRAND_PRIMARY)
-        with c2:
-            kpi_card("Modeled Sample", f"{audit['sampled_rows']:,}", f"{audit['sampled_buildings']} stratified buildings", BRAND_TEAL)
-        with c3:
-            kpi_card("Clustering Portfolio", f"{audit['building_profiles_count']:,}", "Full valid buildings (no labels)", "#6366f1")
-        with c4:
-            kpi_card("Outage Zeros Cleaned", f"{audit['site0_outage_zeros_removed']:,}", "Site 0 pre-2016-05-21 + kBTU→kWh", BRAND_AMBER)
-    else:
-        st.info("Preprocessing audit (`prep_audit.json`) not found. Run `python -m src.data_prep`.")
-
-    if metrics:
-        st.markdown("### Model Performance Highlights (Independent Test Set)")
-        reg_df = pd.DataFrame(metrics["regression"]).T
-        clf_df = pd.DataFrame(metrics["classification"]).T
-        best_reg = reg_df["RMSE"].idxmin()
-        best_clf = clf_df["ROC_AUC"].idxmax()
-
-        k1, k2, k3, k4 = st.columns(4)
-        with k1:
-            kpi_card("Top Regressor", best_reg.replace("_", " ").title(), "Selected by CV RMSE", BRAND_GREEN)
-        with k2:
-            kpi_card("Best Test RMSE", f"{reg_df.loc[best_reg, 'RMSE']:.2f} kWh", f"R² = {reg_df.loc[best_reg, 'R2']:.4f}", BRAND_PRIMARY)
-        with k3:
-            kpi_card("Top Classifier", best_clf.replace("_", " ").title(), "Selected by CV ROC-AUC", BRAND_GREEN)
-        with k4:
-            kpi_card("Best Test ROC-AUC", f"{clf_df.loc[best_clf, 'ROC_AUC']:.4f}", f"F1 = {clf_df.loc[best_clf, 'F1']:.4f} @ thr 0.50", BRAND_TEAL)
-
-        col_l, col_r = st.columns(2)
-        reg_plot = reg_df.reset_index().rename(columns={"index": "Model"})
-        reg_plot["Model"] = reg_plot["Model"].str.replace("_", " ").str.title()
-        fig_r = px.bar(
-            reg_plot, x="Model", y="R2", text="R2",
-            title="Regression Test R² (Higher is Better)",
-            color="R2", color_continuous_scale=["#bae6fd", BRAND_PRIMARY],
-        )
-        fig_r.update_traces(texttemplate="%{text:.3f}", textposition="outside")
-        fig_r.update_yaxes(range=[0, 1.05])
-        fig_r.update_coloraxes(showscale=False)
-        col_l.plotly_chart(style_fig(fig_r, 340), width="stretch")
-
-        clf_plot = clf_df.reset_index().rename(columns={"index": "Model"})
-        clf_plot["Model"] = clf_plot["Model"].str.replace("_", " ").str.title()
-        fig_c = px.bar(
-            clf_plot, x="Model", y="ROC_AUC", text="ROC_AUC",
-            title="Classification Test ROC-AUC (Higher is Better)",
-            color="ROC_AUC", color_continuous_scale=["#99f6e4", BRAND_TEAL],
-        )
-        fig_c.update_traces(texttemplate="%{text:.3f}", textposition="outside")
-        fig_c.update_yaxes(range=[0.8, 1.03])
-        fig_c.update_coloraxes(showscale=False)
-        col_r.plotly_chart(style_fig(fig_c, 340), width="stretch")
-
-        st.caption(
-            f"Evaluation protocol: **{metrics['train_rows']:,}** dev rows (5-fold TimeSeriesSplit CV) · "
-            f"**{metrics['test_rows']:,}** untouched test rows · "
-            f"Peak threshold (train 75th pct): **{metrics['peak_threshold_train_q75']:.2f} kWh**"
-        )
-
-    if bonus_summary:
-        lr_thr = bonus_summary["dynamic_threshold"]["logistic_regression"]
-        st.markdown(
-            f"""
-            <div class="se-panel">
-              <div style="font-weight:700;color:{BRAND_NAVY};margin-bottom:0.4rem;">Key Takeaways</div>
-              <ul style="margin:0;padding-left:1.15rem;color:#334155;font-size:0.9rem;">
-                <li><b>Feature Scaling (E03):</b> <code>StandardScaler</code> cut Logistic Regression runtime from ~32s to ~2s and raised CV ROC-AUC from <code>0.8078</code> to <code>0.8712</code>.</li>
-                <li><b>Top Consumption Driver (SHAP):</b> <code>{bonus_summary['shap']['reg_top_feature']}</code> dominates both consumption forecasting and peak-hour risk.</li>
-                <li><b>Threshold Optimization (Bonus 3):</b> Tuning Logistic Regression on dev-validation (<code>{lr_thr['selected_threshold_dev_val']:.2f}</code>) boosted independent test F1 from <code>{lr_thr['test_at_0.50']['F1']:.4f}</code> to <b>{lr_thr['test_at_selected']['F1']:.4f}</b>.</li>
-              </ul>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-
-# ---------------------------------------------------------------------------
-# 2. EDA & Data Insights
-# ---------------------------------------------------------------------------
-
-def render_eda(audit):
-    page_header(
-        "Section 2 · Exploratory Analysis",
-        "EDA & Data Quality Insights",
-        "Interactive exploration of electricity usage cycles, building types, correlations, and pre/post-cleaning audit.",
-    )
-    df = load_energy_data()
-    if df is None:
-        st.info("Processed dataset (`data/processed/energy_sample.csv`) is not available yet.")
-        return
-
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        kpi_card("Sample Rows", f"{len(df):,}", "12 months · 80 buildings", BRAND_PRIMARY)
-    with c2:
-        kpi_card("Mean Load", f"{df['meter_reading'].mean():.1f} kWh", "Hourly average", BRAND_TEAL)
-    with c3:
-        kpi_card("Median Load", f"{df['meter_reading'].median():.1f} kWh", "Right-skewed distribution", "#6366f1")
-    with c4:
-        kpi_card("Max Peak Load", f"{df['meter_reading'].max():,.0f} kWh", "Extreme large facilities", BRAND_AMBER)
-
-    tab_trends, tab_corr = st.tabs(["Trends & Distributions", "Correlations & Cleaning Audit"])
-
-    with tab_trends:
-        col1, col2 = st.columns(2)
-        hourly = df.groupby("hour", as_index=False)["meter_reading"].mean()
-        col1.plotly_chart(
-            style_fig(px.line(hourly, x="hour", y="meter_reading", markers=True, color_discrete_sequence=[BRAND_PRIMARY], title="Average Load by Hour of Day (kWh)"), 340),
-            width="stretch",
-        )
-        monthly = df.groupby("month", as_index=False)["meter_reading"].sum()
-        col2.plotly_chart(
-            style_fig(px.area(monthly, x="month", y="meter_reading", color_discrete_sequence=[BRAND_TEAL], title="Total Consumption by Month (kWh)"), 340),
-            width="stretch",
-        )
-
-        col3, col4 = st.columns(2)
-        col3.plotly_chart(
-            style_fig(px.histogram(df, x="meter_reading", nbins=60, color_discrete_sequence=[BRAND_PRIMARY], title="Hourly Electricity Distribution (kWh)"), 340),
-            width="stretch",
-        )
-        by_use = df.groupby("primary_use", as_index=False)["meter_reading"].mean().sort_values("meter_reading", ascending=True)
-        col4.plotly_chart(
-            style_fig(px.bar(by_use, x="meter_reading", y="primary_use", orientation="h", color_discrete_sequence=[BRAND_TEAL], title="Mean Load by Building Type (kWh)"), 340),
-            width="stretch",
-        )
-
-    with tab_corr:
-        miss_pct = (df.isna().mean() * 100).sort_values(ascending=False)
-        miss_pct = miss_pct[miss_pct > 0].reset_index()
-        miss_pct.columns = ["Column", "Missing (%)"]
-
-        cc1, cc2 = st.columns([1, 1.3])
-        cc1.plotly_chart(
-            style_fig(px.bar(miss_pct, x="Missing (%)", y="Column", orientation="h", color_discrete_sequence=[BRAND_AMBER], title="Missing Value Percentage by Column"), 360),
-            width="stretch",
-        )
-        corr_cols = [
-            c for c in ["meter_reading", "square_feet", "building_age", "air_temperature", "dew_temperature", "cloud_coverage", "wind_speed", "hour", "is_business_hour"]
-            if c in df.columns
-        ]
-        corr = df[corr_cols].corr(numeric_only=True).round(2)
-        cc2.plotly_chart(
-            style_fig(px.imshow(corr, text_auto=True, color_continuous_scale="RdBu_r", zmin=-1, zmax=1, title="Numeric Feature Correlation Matrix"), 390),
-            width="stretch",
-        )
-
-        if audit:
-            st.markdown("#### Before vs. After Cleaning Audit")
-            st.dataframe(
-                pd.DataFrame([
-                    {"Metric": "Rows (sites 0–3, electricity)", "Before": f"{audit['rows_before']:,}", "After": f"{audit['rows_after']:,}"},
-                    {"Metric": "Buildings", "Before": str(audit["buildings_before"]), "After": str(audit["buildings_after"])},
-                    {"Metric": "Duplicates Removed", "Before": "—", "After": f"{audit['duplicates_removed']:,}"},
-                    {"Metric": "Invalid / Negative Targets Removed", "Before": "—", "After": f"{audit['invalid_target_removed']:,}"},
-                    {"Metric": f"Site 0 Outage Zeros Removed (< {audit['site0_outage_cutoff']})", "Before": "—", "After": f"{audit['site0_outage_zeros_removed']:,}"},
-                    {"Metric": "Site 0 Unit Conversion", "Before": "kBTU", "After": f"kWh (×{audit['site0_kbtu_to_kwh_factor']})"},
-                ]),
-                width="stretch",
-                hide_index=True,
-            )
-
-
-# ---------------------------------------------------------------------------
-# 3. Energy Prediction — Regression
-# ---------------------------------------------------------------------------
-
-def render_regression(metrics):
-    page_header(
-        "Section 3 · Live Regression Inference",
-        "Energy Consumption Prediction (kWh)",
-        "Forecast hourly electricity demand for any building profile using saved, leak-free pipelines — no retraining.",
-    )
-    peak_thr = float(metrics["peak_threshold_train_q75"]) if metrics else 134.06
-
-    model_label = st.selectbox("Select Regression Model", list(REG_MODELS.keys()))
-    model_key = REG_MODELS[model_label]
-
-    submitted, raw_row = _building_input_form("reg_form", 22.0, 14.0, "Predict Consumption (kWh)")
-    if not submitted:
-        return
-
-    model = load_model(model_key)
-    if model is None:
-        st.error("Selected regression model file is missing or incompatible with your scikit-learn version. Check `README.md` setup notes.")
-        return
-
-    try:
-        X_in, report = prepare_inference_df(raw_row)
-        pred_kwh = max(0.0, float(model.predict(X_in)[0]))
-    except Exception:
-        st.error("Prediction failed due to an invalid input configuration. Please review your values.")
-        return
-
-    is_above_peak = pred_kwh >= peak_thr
-    banner_cls = "se-result-peak" if is_above_peak else "se-result-info"
-    status_txt = f"Above peak threshold ({peak_thr:.1f} kWh)" if is_above_peak else f"Within normal range (< {peak_thr:.1f} kWh)"
-    st.markdown(
-        f"""
-        <div class="se-result-banner {banner_cls}">
-          <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;">{model_label}</div>
-          <div style="font-size:2.1rem;font-weight:800;margin:0.1rem 0;">{pred_kwh:,.2f} kWh</div>
-          <div style="font-size:0.9rem;">{status_txt}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    if report["missing_columns_added"]:
-        st.caption(f"Optional weather fields imputed with training medians: `{', '.join(report['missing_columns_added'])}`")
-
-    if model_key == "xgboost_reg":
-        try:
-            exp = explain_single_prediction(model, X_in, top_k=6)
-            st.caption(f"Baseline average prediction: **{exp['base_value']:.2f} kWh** → Final: **{exp['predicted_value']:.2f} kWh**")
-            _render_local_shap(exp, unit_label="(kWh)")
-        except Exception:
-            st.info("Local TreeSHAP explanation is unavailable for this input.")
-    else:
-        st.info("Switch to **XGBoost Regressor** to inspect live per-prediction TreeSHAP feature contributions.")
-
-
-# ---------------------------------------------------------------------------
-# 4. High Demand Prediction — Classification
-# ---------------------------------------------------------------------------
-
-def render_classification(metrics, bonus_summary):
-    peak_thr = metrics["peak_threshold_train_q75"] if metrics else 134.06
-    page_header(
-        "Section 4 · Peak-Hour Alerting",
-        "High Demand Classification",
-        f"Classify whether an hour is High Demand (≥ {peak_thr:.2f} kWh, learned on dev data only) with adjustable decision threshold.",
-    )
-
-    c_top1, c_top2 = st.columns([1.2, 1])
-    model_label = c_top1.selectbox("Select Classification Model", list(CLF_MODELS.keys()))
-    model_key = CLF_MODELS[model_label]
-
-    default_thr = 0.50
-    if bonus_summary and model_key in bonus_summary.get("dynamic_threshold", {}):
-        default_thr = float(bonus_summary["dynamic_threshold"][model_key]["selected_threshold_dev_val"])
-    threshold = c_top2.slider("Decision Threshold (dev-optimized default)", 0.10, 0.90, default_thr, 0.05)
-
-    submitted, raw_row = _building_input_form("clf_form", 26.0, 16.0, "Predict Peak Demand Status")
-    if not submitted:
-        return
-
-    model = load_model(model_key)
-    if model is None:
-        st.error("Selected classification model file is missing or incompatible with your scikit-learn version.")
+    reg_key, clf_key = REG_MODELS[reg_label], CLF_MODELS[clf_label]
+    reg_model, clf_model = load_model(reg_key), load_model(clf_key)
+    if reg_model is None or clf_model is None:
+        st.error("Saved model files are missing or incompatible with your scikit-learn version. Check `README.md`.")
         return
 
     try:
         X_in, _ = prepare_inference_df(raw_row)
-        prob = float(model.predict_proba(X_in)[0, 1])
+        pred_kwh = max(0.0, float(reg_model.predict(X_in)[0]))
+        prob = float(clf_model.predict_proba(X_in)[0, 1])
     except Exception:
-        st.error("Classification failed due to an invalid input. Please review your values.")
+        st.error("Prediction failed due to an unexpected input value. Please double-check your entries.")
         return
 
+    # Side-by-side clear answer banners
     is_peak = prob >= threshold
-    pred_class = "High Demand (Peak Alert)" if is_peak else "Normal Demand"
-    default_class = "High Demand (Peak)" if prob >= 0.50 else "Normal Demand"
-    b_cls = "se-result-peak" if is_peak else "se-result-normal"
+    r_col, p_col = st.columns(2)
+    with r_col:
+        cls_r = "se-result-peak" if pred_kwh >= peak_thr else "se-result-info"
+        st.markdown(
+            f'<div class="se-result-banner {cls_r}">'
+            f'<div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;">Predicted Electricity Usage</div>'
+            f'<div style="font-size:2.2rem;font-weight:800;margin:0.15rem 0;">{pred_kwh:,.1f} kWh</div>'
+            f'<div style="font-size:0.88rem;">Model: {reg_label} · Peak cutoff: {peak_thr:.1f} kWh</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+    with p_col:
+        cls_p = "se-result-peak" if is_peak else "se-result-normal"
+        title_p = "⚠ High Demand (Peak Alert)" if is_peak else "✓ Normal Demand"
+        st.markdown(
+            f'<div class="se-result-banner {cls_p}">'
+            f'<div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;">Peak-Hour Status</div>'
+            f'<div style="font-size:1.75rem;font-weight:800;margin:0.25rem 0;">{title_p}</div>'
+            f'<div style="font-size:0.88rem;">Peak chance: <b>{prob:.1%}</b> (alert at ≥ {threshold:.0%})</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+    st.progress(min(max(prob, 0.0), 1.0), text=f"Peak Risk Meter: {prob:.1%}")
 
-    st.markdown(
-        f"""
-        <div class="se-result-banner {b_cls}">
-          <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;">{model_label} · Threshold {threshold:.2f}</div>
-          <div style="font-size:1.85rem;font-weight:800;margin:0.15rem 0;">{pred_class}</div>
-          <div style="font-size:0.92rem;">Estimated Peak Probability: <b>{prob:.1%}</b> · At default 0.50: <b>{default_class}</b></div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.progress(min(max(prob, 0.0), 1.0), text=f"Peak Risk Meter: {prob:.1%} (Alert fires at ≥ {threshold:.0%})")
+    # Optional model explanation (SHAP) tucked cleanly in an expander
+    if reg_key == "xgboost_reg":
+        with st.expander("See why the model gave this estimate (SHAP explanation)"):
+            try:
+                exp = explain_single_prediction(reg_model, X_in, top_k=6)
+                st.caption(f"Average baseline: **{exp['base_value']:.1f} kWh** → Final estimate: **{exp['predicted_value']:.1f} kWh**")
+                _render_local_shap(exp, "(kWh)")
+            except Exception:
+                st.info("Explanation unavailable for this input.")
 
-    if (prob >= threshold) != (prob >= 0.50):
-        st.warning(f"Threshold changed the decision compared with the default `0.50` cutoff.")
-
-    if model_key == "xgboost_clf":
-        try:
-            exp = explain_single_prediction(model, X_in, top_k=6)
-            _render_local_shap(exp, unit_label="(log-odds)")
-        except Exception:
-            pass
+    # Quick all-4-models comparison for the exact same building
+    with st.expander("Compare all 4 regression models on this building"):
+        cmp_rows = []
+        for lbl, key in REG_MODELS.items():
+            mdl = load_model(key)
+            if mdl is not None:
+                try:
+                    cmp_rows.append({"Model": lbl, "Predicted (kWh)": round(max(0.0, float(mdl.predict(X_in)[0])), 2)})
+                except Exception:
+                    pass
+        if cmp_rows:
+            cmp_df = pd.DataFrame(cmp_rows)
+            st.plotly_chart(
+                style_fig(px.bar(cmp_df, x="Model", y="Predicted (kWh)", text="Predicted (kWh)", color="Model", color_discrete_sequence=PLOT_PALETTE, title="Same Building — Forecast Across All Models"), 300),
+                width="stretch",
+            )
 
 
 # ---------------------------------------------------------------------------
-# 5. Batch CSV Prediction
+# Page 3: Guided 3-Step Batch CSV Upload
 # ---------------------------------------------------------------------------
 
 def render_batch():
     page_header(
-        "Section 5 · Bulk Processing & Validation",
-        "Batch CSV Prediction",
-        "Upload any building CSV — reordered columns, missing optional fields, invalid numeric text, and unknown categories are handled automatically.",
+        "📁 Batch CSV Upload",
+        "Score many buildings at once in 3 easy steps. Messy files (reordered columns, blanks, unknown types, bad text) are cleaned automatically.",
     )
 
-    c1, c2, c3 = st.columns(3)
-    reg_label = c1.selectbox("Regression Model", list(REG_MODELS.keys()), key="batch_reg")
-    clf_label = c2.selectbox("Classification Model", list(CLF_MODELS.keys()), key="batch_clf")
-    threshold = c3.slider("Peak Threshold", 0.10, 0.90, 0.50, 0.05, key="batch_thr")
-
-    # Quick downloadable sample CSVs for effortless live demo
+    st.markdown("#### Step 1 — Try a ready sample (or prepare your own CSV)")
+    s1, s2, _ = st.columns([1.1, 1.4, 2])
     sample_valid = SAMPLES_DIR / "valid_sample.csv"
     sample_messy = SAMPLES_DIR / "reordered_missing_unknown_invalid.csv"
-    if sample_valid.exists() or sample_messy.exists():
-        sc1, sc2, _ = st.columns([1, 1.3, 2])
-        if sample_valid.exists():
-            sc1.download_button("Download Clean Sample", sample_valid.read_bytes(), "valid_sample.csv", "text/csv")
-        if sample_messy.exists():
-            sc2.download_button("Download Stress-Test CSV", sample_messy.read_bytes(), "reordered_missing_unknown_invalid.csv", "text/csv")
+    if sample_valid.exists():
+        s1.download_button("⬇ Clean Sample CSV", sample_valid.read_bytes(), "valid_sample.csv", "text/csv", width="stretch")
+    if sample_messy.exists():
+        s2.download_button("⬇ Messy Stress-Test CSV", sample_messy.read_bytes(), "reordered_missing_unknown_invalid.csv", "text/csv", width="stretch")
 
-    uploaded = st.file_uploader("Upload CSV file", type=["csv"])
+    st.markdown("#### Step 2 — Upload your CSV file")
+    with st.expander("Settings (optional — defaults to best XGBoost models & 0.50 threshold)"):
+        c1, c2, c3 = st.columns(3)
+        reg_label = c1.selectbox("Regression Model", list(REG_MODELS.keys()), key="batch_reg")
+        clf_label = c2.selectbox("Classification Model", list(CLF_MODELS.keys()), key="batch_clf")
+        threshold = c3.slider("Peak Alert Threshold", 0.10, 0.90, 0.50, 0.05, key="batch_thr")
+
+    uploaded = st.file_uploader("Drop a CSV file here", type=["csv"], label_visibility="collapsed")
     if uploaded is None:
-        st.info("Supported inputs: `site_id`, `primary_use`, `square_feet`, `building_age` (or `year_built` + `timestamp`), weather fields, and calendar columns.")
+        st.info("Don't upload the raw Kaggle `train.csv` (679 MB). Upload a small CSV with columns like `site_id`, `primary_use`, `square_feet`, `air_temperature`, `hour`, `day_of_week`, `month` (or `timestamp`).")
         return
 
     try:
         raw_df = pd.read_csv(uploaded)
     except Exception:
-        st.error("Could not read the uploaded file. Please upload a valid UTF-8 CSV.")
+        st.error("Could not read this file. Please upload a valid UTF-8 CSV.")
         return
 
     if raw_df.empty:
-        st.warning("The uploaded CSV contains headers but zero data rows.")
+        st.warning("This CSV has headers only and zero rows to predict.")
         return
 
     reg_model = load_model(REG_MODELS[reg_label])
@@ -818,28 +555,29 @@ def render_batch():
     try:
         X_batch, report = prepare_inference_df(raw_df)
         out_df = raw_df.copy()
-        out_df["predicted_consumption_kwh"] = np.clip(reg_model.predict(X_batch), 0, None).round(3)
+        out_df["predicted_kwh"] = np.clip(reg_model.predict(X_batch), 0, None).round(2)
         out_df["peak_probability"] = np.round(clf_model.predict_proba(X_batch)[:, 1], 4)
-        out_df["predicted_peak_class"] = (out_df["peak_probability"] >= threshold).astype(int)
+        out_df["peak_alert"] = np.where(out_df["peak_probability"] >= threshold, "Peak", "Normal")
     except Exception:
-        st.error("Batch prediction failed. Please verify the CSV structure.")
+        st.error("Batch prediction failed. Please check that the file is a valid CSV table.")
         return
 
-    st.success(f"Processed **{report['rows']:,}** rows successfully through the saved preprocessing pipeline.")
+    st.markdown("#### Step 3 — Review & download results")
+    n_peaks = int((out_df["peak_alert"] == "Peak").sum())
     r1, r2, r3, r4 = st.columns(4)
     with r1:
-        kpi_card("Rows Scored", f"{report['rows']:,}", "No errors", BRAND_GREEN)
+        kpi_card("Rows Scored", f"{report['rows']:,}", "Completed cleanly", BRAND_GREEN)
     with r2:
-        kpi_card("Missing Cols Added", str(len(report["missing_columns_added"])), "Imputed automatically", BRAND_PRIMARY)
+        kpi_card("Peak Alerts Found", f"{n_peaks:,}", f"{n_peaks/max(len(out_df),1):.0%} of rows", BRAND_AMBER)
     with r3:
-        kpi_card("Invalid Numbers Fixed", str(report["invalid_numeric_coerced"]), "Coerced → NaN → imputed", BRAND_AMBER)
+        kpi_card("Issues Auto-Fixed", str(report["invalid_numeric_coerced"] + len(report["missing_columns_added"])), f"{report['invalid_numeric_coerced']} bad nums · {len(report['missing_columns_added'])} missing cols", BRAND_PRIMARY)
     with r4:
-        kpi_card("Cells Imputed", str(report["missing_values_total"]), "Train-fitted medians/modes", BRAND_TEAL)
+        kpi_card("Avg Forecast", f"{out_df['predicted_kwh'].mean():,.1f} kWh", "Across uploaded rows", BRAND_TEAL)
 
-    if report["missing_columns_added"]:
-        st.caption(f"Added & imputed columns: `{', '.join(report['missing_columns_added'])}`")
+    only_peaks = st.checkbox("Show Peak Alerts only")
+    view_df = out_df[out_df["peak_alert"] == "Peak"] if only_peaks else out_df
+    st.dataframe(view_df.head(100), width="stretch")
 
-    st.dataframe(out_df.head(100), width="stretch")
     st.download_button(
         label="⬇ Download Predictions CSV",
         data=out_df.to_csv(index=False).encode("utf-8"),
@@ -849,374 +587,256 @@ def render_batch():
 
 
 # ---------------------------------------------------------------------------
-# 6. Model Comparison & E01-E09 Experiments
+# Page 4: Insights & Building Clusters (Combined & Filtered)
 # ---------------------------------------------------------------------------
 
-def render_comparison(metrics):
+def render_insights_and_clusters(metrics, audit):
     page_header(
-        "Section 6 · Benchmarking & Rigor",
-        "Model Comparison & Experiments (E01–E09)",
-        "Fair side-by-side comparison across identical chronological splits, 5-fold TimeSeriesSplit CV, disk sizes, and controlled experiments.",
+        "📊 Insights & Building Groups",
+        "Explore when electricity peaks and see which buildings share similar consumption profiles (zero target labels used).",
     )
+    tab_eda, tab_cl = st.tabs(["Data Insights (EDA)", "Building Groups (Clusters)"])
 
-    tab_models, tab_exp, tab_diag = st.tabs(["Supervised Models", "E01–E09 Experiments", "Diagnostic Plots"])
-
-    with tab_models:
-        if metrics:
-            st.markdown("#### Regression Models")
-            reg_df = pd.DataFrame(metrics["regression"]).T
-            st.dataframe(reg_df, width="stretch")
-            reg_plot = reg_df.reset_index().rename(columns={"index": "Model"})
-            st.plotly_chart(
-                style_fig(px.bar(reg_plot, x="Model", y=["RMSE", "MAE"], barmode="group", color_discrete_sequence=[BRAND_PRIMARY, BRAND_TEAL], title="Regression Test Error (kWh — Lower is Better)"), 350),
-                width="stretch",
-            )
-
-            st.markdown("#### Classification Models (Threshold = 0.50)")
-            clf_df = pd.DataFrame(metrics["classification"]).T
-            st.dataframe(clf_df, width="stretch")
-            clf_plot = clf_df.reset_index().rename(columns={"index": "Model"})
-            st.plotly_chart(
-                style_fig(px.bar(clf_plot, x="Model", y=["Accuracy", "Precision", "Recall", "F1", "Specificity", "ROC_AUC"], barmode="group", color_discrete_sequence=PLOT_PALETTE, title="Classification Test Metrics (Higher is Better)"), 380),
-                width="stretch",
-            )
+    with tab_eda:
+        df = load_energy_data()
+        if df is None:
+            st.info("Processed dataset (`data/processed/energy_sample.csv`) not found.")
         else:
-            st.warning("Model summary (`metrics_summary.json`) not found. Run `python -m src.train`.")
+            f1, f2, f3 = st.columns(3)
+            sites = sorted(df["site_id"].astype(str).unique().tolist())
+            sel_sites = f1.multiselect("Filter by Site", sites, default=sites)
+            uses = sorted(df["primary_use"].astype(str).unique().tolist())
+            sel_uses = f2.multiselect("Filter by Building Type", uses, default=[])
+            m_range = f3.slider("Month Range", 1, 12, (1, 12))
 
-    with tab_exp:
-        exp_df = load_csv(EXPERIMENTS_FILE)
-        if exp_df is not None:
-            exp_filter = st.selectbox("Filter by Experiment", ["All"] + sorted(exp_df["exp"].unique().tolist()))
-            view_df = exp_df if exp_filter == "All" else exp_df[exp_df["exp"] == exp_filter]
-            st.dataframe(view_df, width="stretch", hide_index=True)
-        else:
-            st.info("Experiment results (`experiments_e01_e09.csv`) not found. Run `python -m src.experiments`.")
+            fdf = df[df["site_id"].astype(str).isin(sel_sites) & df["month"].between(m_range[0], m_range[1])]
+            if sel_uses:
+                fdf = fdf[fdf["primary_use"].astype(str).isin(sel_uses)]
 
-    with tab_diag:
-        diag_figs = [
-            ("Linear Regression Diagnostics (Predicted vs Actual, Residuals, Q-Q)", "regression_diagnostics.png"),
-            ("All-Classifier ROC & Precision–Recall Curves", "classification_roc_pr.png"),
-            ("Logistic Regression Confusion Matrices (0.50 vs 0.35)", "logreg_confusion_thresholds.png"),
-            ("Decision Tree Depth, Pruning & Overfitting Curves", "decision_tree_depth_pruning.png"),
-            ("Representative Decision Tree (max_depth=3)", "decision_tree_representative.png"),
-            ("AdaBoost n_estimators & learning_rate Study", "adaboost_hyperparam_study.png"),
-            ("Feature Selection (SelectKBest & Lasso)", "feature_selection.png"),
-            ("E01–E09 Highlights Summary", "experiments_e01_e09_summary.png"),
-        ]
-        found = [(title, FIGURES_DIR / fn) for title, fn in diag_figs if (FIGURES_DIR / fn).exists()]
-        if found:
-            for title, fpath in found:
-                st.markdown(f"**{title}**")
-                st.image(str(fpath), width="stretch")
-        else:
-            st.info("Diagnostic figures not found in `models/figures/`. Run Notebook 02 to generate them.")
+            if fdf.empty:
+                st.warning("No rows match those filters. Reset filters to see data.")
+            else:
+                c1, c2, c3, c4 = st.columns(4)
+                with c1:
+                    kpi_card("Matching Rows", f"{len(fdf):,}", f"{fdf['building_id'].nunique()} buildings", BRAND_PRIMARY)
+                with c2:
+                    kpi_card("Average Load", f"{fdf['meter_reading'].mean():.1f} kWh", "Filtered view", BRAND_TEAL)
+                with c3:
+                    kpi_card("Median Load", f"{fdf['meter_reading'].median():.1f} kWh", "Typical hour", "#6366f1")
+                with c4:
+                    kpi_card("Max Load", f"{fdf['meter_reading'].max():,.0f} kWh", "Highest reading", BRAND_AMBER)
 
+                col1, col2 = st.columns(2)
+                hourly = fdf.groupby("hour", as_index=False)["meter_reading"].mean()
+                col1.plotly_chart(style_fig(px.line(hourly, x="hour", y="meter_reading", markers=True, color_discrete_sequence=[BRAND_PRIMARY], title="Average Load by Hour (kWh)"), 320), width="stretch")
+                monthly = fdf.groupby("month", as_index=False)["meter_reading"].sum()
+                col2.plotly_chart(style_fig(px.area(monthly, x="month", y="meter_reading", color_discrete_sequence=[BRAND_TEAL], title="Total Usage by Month (kWh)"), 320), width="stretch")
 
-# ---------------------------------------------------------------------------
-# 7. Building Clusters
-# ---------------------------------------------------------------------------
+                col3, col4 = st.columns(2)
+                col3.plotly_chart(style_fig(px.histogram(fdf, x="meter_reading", nbins=50, color_discrete_sequence=[BRAND_PRIMARY], title="Usage Distribution (kWh)"), 320), width="stretch")
+                by_use = fdf.groupby("primary_use", as_index=False)["meter_reading"].mean().sort_values("meter_reading", ascending=True)
+                col4.plotly_chart(style_fig(px.bar(by_use, x="meter_reading", y="primary_use", orientation="h", color_discrete_sequence=[BRAND_TEAL], title="Average Load by Building Type"), 320), width="stretch")
 
-def render_clusters(metrics):
-    page_header(
-        "Section 7 · Unsupervised Segmentation",
-        "Building Energy Clusters",
-        "565 buildings grouped strictly without target labels using K-Means++ and Hierarchical (Ward) clustering.",
-    )
-    cdf = load_csv(CLUSTERS_FILE)
+                with st.expander("Cleaning Audit & Correlation Matrix"):
+                    corr_cols = [c for c in ["meter_reading", "square_feet", "building_age", "air_temperature", "dew_temperature", "hour", "is_business_hour"] if c in fdf.columns]
+                    st.plotly_chart(style_fig(px.imshow(fdf[corr_cols].corr(numeric_only=True).round(2), text_auto=True, color_continuous_scale="RdBu_r", zmin=-1, zmax=1, title="Feature Correlations"), 370), width="stretch")
+                    if audit:
+                        st.caption(f"Cleaned `{audit['rows_before']:,}` → `{audit['rows_after']:,}` rows · Removed `{audit['site0_outage_zeros_removed']:,}` Site 0 outage zeros · Converted Site 0 kBTU → kWh (`×{audit['site0_kbtu_to_kwh_factor']}`).")
 
-    tab_explore, tab_assign, tab_tree = st.tabs(["Explore & Profiles", "Assign New Building", "Dendrogram & PCA"])
-
-    with tab_explore:
-        if metrics and metrics.get("clustering"):
-            st.markdown("#### Clustering Method Comparison (k = 4)")
-            st.dataframe(pd.DataFrame(metrics["clustering"]).T, width="stretch")
-
-        if metrics and metrics.get("clustering_k_sweep"):
-            sweep_df = pd.DataFrame(metrics["clustering_k_sweep"])
-            c1, c2 = st.columns(2)
-            c1.plotly_chart(style_fig(px.line(sweep_df, x="k", y="Silhouette", markers=True, color_discrete_sequence=[BRAND_TEAL], title="K-Means++ Silhouette Score by k"), 320), width="stretch")
-            c2.plotly_chart(style_fig(px.line(sweep_df, x="k", y="inertia", markers=True, color_discrete_sequence=[BRAND_PRIMARY], title="K-Means++ Elbow Curve (Inertia)"), 320), width="stretch")
-
+    with tab_cl:
+        cdf = load_csv(CLUSTERS_FILE)
         if cdf is None:
             st.info("Cluster assignments (`building_clusters.csv`) not found. Run `python -m src.train`.")
             return
 
-        algo_choice = st.radio("Color scatter plot by:", ["K-Means++ (k=4)", "Hierarchical Ward (k=4)"], horizontal=True)
-        col_name = "cluster_kmeans" if "K-Means" in algo_choice else "cluster_hierarchical"
+        # Optional new building star marker
+        new_point = None
+        assigned_cluster = None
+        km_model = load_model("kmeans_plus_plus")
+
+        with st.expander("➕ Find which group a NEW building belongs to"):
+            if km_model is None:
+                st.info("Saved `kmeans_plus_plus.joblib` not found or incompatible with your scikit-learn version.")
+            else:
+                with st.form("cl_simple_form"):
+                    b1, b2, b3, b4 = st.columns(4)
+                    b_use = b1.selectbox("Building Type", BUILDING_TYPES, key="cl_use")
+                    b_sqft = b2.number_input("Floor Area (sq ft)", min_value=100.0, value=65000.0, step=5000.0, key="cl_sqft")
+                    b_mean = b3.number_input("Avg Usage (kWh)", min_value=0.0, value=120.0, step=10.0, key="cl_mean")
+                    b_max = b4.number_input("Peak Usage (kWh)", min_value=1.0, value=260.0, step=20.0, key="cl_max")
+                    b_sub = st.form_submit_button("Find Building Group")
+                if b_sub:
+                    new_b = pd.DataFrame([{
+                        "square_feet": b_sqft, "building_age": 25.0,
+                        "mean_consumption": b_mean, "std_consumption": max(1.0, (b_max - b_mean) / 3.0),
+                        "max_consumption": b_max, "weekend_ratio": 0.85,
+                        "energy_intensity": b_mean / (b_sqft + 1e-6), "avg_air_temp": 20.0,
+                        "primary_use": b_use,
+                    }])[CLUSTERING_NUMERIC + CLUSTERING_CATEGORICAL]
+                    try:
+                        assigned_cluster = int(km_model.predict(new_b)[0])
+                        new_point = (b_sqft, b_mean, assigned_cluster)
+                        st.success(f"This building belongs to **Group {assigned_cluster}** (marked as ★ on the chart below).")
+                    except Exception:
+                        st.error("Could not assign group for these inputs.")
+
+        algo = st.radio("Grouping Method:", ["K-Means++ (4 groups)", "Hierarchical Ward (4 groups)"], horizontal=True)
+        col_name = "cluster_kmeans" if "K-Means" in algo else "cluster_hierarchical"
         cdf_view = cdf.copy()
         cdf_view[col_name] = cdf_view[col_name].astype(str)
 
         fig = px.scatter(
             cdf_view, x="square_feet", y="mean_consumption", size="max_consumption",
             color=col_name, color_discrete_sequence=PLOT_PALETTE,
-            hover_data=["building_id", "primary_use", "weekend_ratio", "energy_intensity"],
-            title=f"Building Profiles — {algo_choice} (Bubble = Max Load kWh)",
-            labels={"square_feet": "Floor Area (sq ft)", "mean_consumption": "Mean Consumption (kWh)"},
+            hover_data=["building_id", "primary_use", "weekend_ratio"],
+            title=f"565 Buildings — {algo} (Larger bubble = higher peak)",
+            labels={"square_feet": "Floor Area (sq ft)", "mean_consumption": "Average Usage (kWh)"},
         )
+        if new_point is not None:
+            fig.add_trace(go.Scatter(
+                x=[new_point[0]], y=[new_point[1]], mode="markers+text",
+                marker=dict(symbol="star", size=18, color=BRAND_RED, line=dict(color="white", width=1.5)),
+                text=[f"Your Building (G{new_point[2]})"], textposition="top center", name="Your Building",
+            ))
         st.plotly_chart(style_fig(fig, 420), width="stretch")
 
-        summary_tbl = (
-            cdf_view.groupby(col_name)
-            .agg(
+        st.dataframe(
+            cdf_view.groupby(col_name).agg(
                 buildings=("building_id", "count"),
                 avg_sqft=("square_feet", "mean"),
-                avg_mean_kwh=("mean_consumption", "mean"),
-                avg_max_kwh=("max_consumption", "mean"),
-                avg_weekend_ratio=("weekend_ratio", "mean"),
-                avg_intensity=("energy_intensity", "mean"),
-                top_use=("primary_use", lambda s: s.mode().iloc[0] if not s.mode().empty else "N/A"),
-            )
-            .round(3)
+                avg_kwh=("mean_consumption", "mean"),
+                peak_kwh=("max_consumption", "mean"),
+                weekend_ratio=("weekend_ratio", "mean"),
+                top_type=("primary_use", lambda s: s.mode().iloc[0] if not s.mode().empty else "N/A"),
+            ).round(2),
+            width="stretch",
         )
-        st.markdown("#### Cluster Profile Summary")
-        st.dataframe(summary_tbl, width="stretch")
-        st.caption("`k=2` achieves higher Silhouette separation by isolating mega high-load outliers; `k=4` delivers richer operational segments.")
 
-    with tab_assign:
-        km_model = load_model("kmeans_plus_plus")
-        if km_model is None:
-            st.info("Saved `kmeans_plus_plus.joblib` not found or incompatible with your scikit-learn version.")
+
+# ---------------------------------------------------------------------------
+# Page 5: Models & Bonus Lab (Full Technical Depth for Defense/Grading)
+# ---------------------------------------------------------------------------
+
+def render_lab(metrics, bonus_summary):
+    page_header(
+        "🧪 Models & Bonus Lab",
+        "All technical evidence in one place: model benchmarks, E01–E09 experiments, diagnostics, SHAP, robustness, and threshold tuning.",
+    )
+    tab_cmp, tab_exp, tab_diag, tab_shap, tab_rob, tab_thr = st.tabs([
+        "Models", "E01–E09", "Diagnostics", "SHAP (Bonus 1)", "Robustness (Bonus 2)", "Threshold (Bonus 3)"
+    ])
+
+    with tab_cmp:
+        if not metrics:
+            st.warning("`metrics_summary.json` not found.")
         else:
-            with st.form("cluster_assign_form"):
-                b1, b2, b3 = st.columns(3)
-                b_use = b1.selectbox("Primary Building Use", BUILDING_TYPES, key="cl_use")
-                b_sqft = b2.number_input("Floor Area (sq ft)", min_value=100.0, value=65000.0, step=1000.0, key="cl_sqft")
-                b_age = b3.number_input("Building Age (years)", min_value=0.0, max_value=200.0, value=25.0, key="cl_age")
-
-                b_mean = b1.number_input("Mean Consumption (kWh)", min_value=0.0, value=100.0, step=5.0, key="cl_mean")
-                b_std = b2.number_input("Consumption Std Dev (kWh)", min_value=0.0, value=30.0, step=5.0, key="cl_std")
-                b_max = b3.number_input("Peak/Max Consumption (kWh)", min_value=0.1, value=220.0, step=10.0, key="cl_max")
-
-                b_wk = b1.number_input("Weekend / Weekday Ratio", min_value=0.0, max_value=5.0, value=0.85, step=0.05, key="cl_wk")
-                b_temp = b2.number_input("Avg Air Temperature (°C)", value=20.0, key="cl_temp")
-                b_submit = st.form_submit_button("Assign Building to Cluster")
-
-            if b_submit:
-                new_b = pd.DataFrame([{
-                    "square_feet": b_sqft,
-                    "building_age": b_age,
-                    "mean_consumption": b_mean,
-                    "std_consumption": b_std,
-                    "max_consumption": b_max,
-                    "weekend_ratio": b_wk,
-                    "energy_intensity": b_mean / (b_sqft + 1e-6),
-                    "avg_air_temp": b_temp,
-                    "primary_use": b_use,
-                }])[CLUSTERING_NUMERIC + CLUSTERING_CATEGORICAL]
-                try:
-                    assigned = int(km_model.predict(new_b)[0])
-                    st.markdown(
-                        f"""
-                        <div class="se-result-banner se-result-info">
-                          <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;">K-Means++ Assignment</div>
-                          <div style="font-size:1.9rem;font-weight:800;">Cluster {assigned}</div>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
-                    if cdf is not None:
-                        peer = cdf[cdf["cluster_kmeans"] == assigned]
-                        if not peer.empty:
-                            p1, p2, p3 = st.columns(3)
-                            with p1:
-                                kpi_card("Peers in Cluster", f"{len(peer)}", f"Top use: {peer['primary_use'].mode().iloc[0]}", BRAND_PRIMARY)
-                            with p2:
-                                kpi_card("Cluster Avg Mean Load", f"{peer['mean_consumption'].mean():.1f} kWh", f"Avg peak: {peer['max_consumption'].mean():.1f} kWh", BRAND_TEAL)
-                            with p3:
-                                kpi_card("Avg Weekend Ratio", f"{peer['weekend_ratio'].mean():.2f}", f"Avg area: {peer['square_feet'].mean():,.0f} sq ft", "#6366f1")
-                except Exception:
-                    st.error("Could not assign cluster for the provided building inputs.")
-
-    with tab_tree:
-        clust_figs = [
-            ("Hierarchical Clustering Dendrogram (Ward Linkage)", "hierarchical_dendrogram.png"),
-            ("Hierarchical Linkage Methods Comparison (ward, complete, average, single)", "hierarchical_linkage_comparison.png"),
-            ("K-Means++ Diagnostics & 2D PCA Projection", "clustering_diagnostics.png"),
-        ]
-        avail = [(t, FIGURES_DIR / fn) for t, fn in clust_figs if (FIGURES_DIR / fn).exists()]
-        if avail:
-            for t, fp in avail:
-                st.markdown(f"**{t}**")
-                st.image(str(fp), width="stretch")
-        else:
-            st.info("Clustering diagnostic figures not found in `models/figures/`. Run Notebook 02.")
-
-
-# ---------------------------------------------------------------------------
-# 8. Explainable AI — SHAP
-# ---------------------------------------------------------------------------
-
-def render_shap(bonus_summary):
-    page_header(
-        "Section 8 · Bonus Challenge 1",
-        "Explainable AI — TreeSHAP (XGBoost)",
-        "Understand global feature drivers and inspect signed feature contributions for individual predictions.",
-    )
-    shap_df = load_csv(SHAP_GLOBAL_FILE)
-    local_shap = load_json(SHAP_LOCAL_FILE)
-    if shap_df is None or local_shap is None:
-        st.info("SHAP outputs not found. Run `python -m src.bonus` first.")
-        return
-
-    method_label = bonus_summary["shap"]["clf_method"] if bonus_summary else shap_df["method"].iloc[0]
-    st.caption(f"Computed with `{method_label}` (exact native TreeSHAP — zero external `shap` dependency required).")
-
-    tab_g, tab_l = st.tabs(["Global Importance", "Individual Examples"])
-    with tab_g:
-        top_n = st.slider("Top N features to display", 5, 20, 10)
-        c1, c2 = st.columns(2)
-        for col, task, color in [(c1, "classification", BRAND_PRIMARY), (c2, "regression", BRAND_TEAL)]:
-            sub = shap_df[shap_df["task"] == task].head(top_n).iloc[::-1]
-            fig = px.bar(
-                sub, x="mean_abs_shap", y="feature", orientation="h",
-                title=f"XGBoost {task.title()} — Global SHAP",
-                labels={"mean_abs_shap": "Mean |SHAP value|", "feature": ""},
-                color_discrete_sequence=[color],
-            )
-            col.plotly_chart(style_fig(fig, 380), width="stretch")
-
-    with tab_l:
-        task_sel = st.radio("Select task:", ["classification", "regression"], horizontal=True)
-        unit = "(log-odds)" if task_sel == "classification" else "(kWh)"
-        lc1, lc2 = st.columns(2)
-        with lc1:
-            ex = local_shap[task_sel]["high_example"]
-            st.markdown(f"**High-Prediction Example** · Base `{ex['base_value']}` → Pred **`{ex['predicted_value']}`**")
-            _render_local_shap(ex, unit_label=unit)
-        with lc2:
-            ex = local_shap[task_sel]["low_example"]
-            st.markdown(f"**Low-Prediction Example** · Base `{ex['base_value']}` → Pred **`{ex['predicted_value']}`**")
-            _render_local_shap(ex, unit_label=unit)
-
-
-# ---------------------------------------------------------------------------
-# 9. Robustness Testing
-# ---------------------------------------------------------------------------
-
-def render_robustness():
-    page_header(
-        "Section 9 · Bonus Challenge 2",
-        "Robustness & Stress Testing",
-        "Measure degradation under controlled missing values, Gaussian sensor noise, and extreme additive outliers.",
-    )
-    rob_df = load_csv(ROBUSTNESS_FILE)
-    if rob_df is None:
-        st.info("Robustness results (`bonus_robustness.csv`) not found. Run `python -m src.bonus`.")
-        return
-
-    task = st.radio("Select Task", ["regression", "classification"], horizontal=True)
-    ylabel = "RMSE (kWh — Lower is Better)" if task == "regression" else "ROC-AUC (Higher is Better)"
-    conditions = ["missing_values", "gaussian_noise", "extreme_outliers"]
-
-    cols = st.columns(3)
-    for col, cond in zip(cols, conditions):
-        sub = rob_df[(rob_df["task"] == task) & (rob_df["condition"].isin(["clean_baseline", cond]))].copy()
-        sub["level"] = np.where(sub["condition"] == "clean_baseline", "clean", sub["severity"])
-        fig = px.line(
-            sub, x="level", y="primary_value", color="model", markers=True,
-            color_discrete_sequence=[BRAND_PRIMARY, BRAND_AMBER],
-            title=cond.replace("_", " ").title(),
-            labels={"level": "Severity", "primary_value": ylabel},
-        )
-        col.plotly_chart(style_fig(fig, 320), width="stretch")
-
-    st.markdown("#### Detailed Degradation Table")
-    st.dataframe(rob_df[rob_df["task"] == task], width="stretch", hide_index=True)
-
-
-# ---------------------------------------------------------------------------
-# 10. Dynamic Decision Threshold
-# ---------------------------------------------------------------------------
-
-def render_threshold(bonus_summary):
-    page_header(
-        "Section 10 · Bonus Challenge 3",
-        "Dynamic Decision Threshold",
-        "Tune peak-alert sensitivity without retraining. Optimal F1 thresholds are chosen strictly on dev-validation data (never test-peeking).",
-    )
-    curve_df = load_csv(THRESHOLD_CURVE_FILE)
-    eval_probs = load_json(PROBS_FILE)
-
-    tab_sum, tab_exp = st.tabs(["Dev-Selected Summary & Curves", "Interactive Threshold Explorer"])
-
-    with tab_sum:
-        if bonus_summary and "dynamic_threshold" in bonus_summary:
-            rows = []
-            for m_name, info in bonus_summary["dynamic_threshold"].items():
-                rows.append({
-                    "Model": m_name,
-                    "Selected Thr (Dev Val)": info["selected_threshold_dev_val"],
-                    "Dev-Val F1": info["val_f1_at_selected"],
-                    "Test F1 @ 0.50": info["test_at_0.50"]["F1"],
-                    "Test F1 @ Selected": info["test_at_selected"]["F1"],
-                    "Test Recall @ 0.50": info["test_at_0.50"]["Recall"],
-                    "Test Recall @ Selected": info["test_at_selected"]["Recall"],
-                })
-            st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
-
-        if curve_df is not None:
-            c1, c2 = st.columns(2)
-            m_choice = c1.selectbox("Model Curve", sorted(curve_df["model"].unique().tolist()))
-            split_choice = c2.radio("Split", ["dev_val", "test"], horizontal=True)
-            sub = curve_df[(curve_df["model"] == m_choice) & (curve_df["split"] == split_choice)]
-
-            fig = go.Figure()
-            for metric, col_hex in zip(("Accuracy", "Precision", "Recall", "F1", "Specificity"), PLOT_PALETTE):
-                fig.add_trace(go.Scatter(x=sub["threshold"], y=sub[metric], mode="lines+markers", name=metric, line=dict(color=col_hex, width=2.2)))
-
-            if bonus_summary and m_choice in bonus_summary.get("dynamic_threshold", {}):
-                sel_thr = bonus_summary["dynamic_threshold"][m_choice]["selected_threshold_dev_val"]
-                fig.add_vline(x=sel_thr, line_dash="dash", line_color=BRAND_NAVY, annotation_text=f"Dev-selected: {sel_thr:.2f}")
-
-            fig.update_layout(
-                title=f"{m_choice} Threshold Curve ({split_choice})",
-                xaxis_title="Decision Threshold",
-                yaxis_title="Score",
-                yaxis=dict(range=[0, 1.05]),
-            )
-            st.plotly_chart(style_fig(fig, 390), width="stretch")
+            st.markdown("#### Regression Models")
+            st.dataframe(pd.DataFrame(metrics["regression"]).T, width="stretch")
+            st.markdown("#### Classification Models (Threshold = 0.50)")
+            st.dataframe(pd.DataFrame(metrics["classification"]).T, width="stretch")
+            st.markdown("#### Clustering Models (`k = 4`, 565 Buildings)")
+            st.dataframe(pd.DataFrame(metrics["clustering"]).T, width="stretch")
 
     with tab_exp:
-        if eval_probs is None:
-            st.info("Test probability file (`test_eval_probs.json`) not found. Run `python -m src.train`.")
-            return
+        exp_df = load_csv(EXPERIMENTS_FILE)
+        if exp_df is not None:
+            exp_filter = st.selectbox("Filter Experiment", ["All"] + sorted(exp_df["exp"].unique().tolist()))
+            st.dataframe(exp_df if exp_filter == "All" else exp_df[exp_df["exp"] == exp_filter], width="stretch", hide_index=True)
+        else:
+            st.info("`experiments_e01_e09.csv` not found.")
 
-        c1, c2 = st.columns([1.1, 1.3])
-        model_key = c1.selectbox("Select Model", list(CLF_MODELS.values()), key="thr_explorer_model")
-        thr = c2.slider("Explore Threshold (Display Only)", 0.10, 0.90, 0.50, 0.01, key="thr_explorer_slider")
+    with tab_diag:
+        figs = [
+            ("Linear Regression Diagnostics", "regression_diagnostics.png"),
+            ("ROC & Precision–Recall Curves (All 4 Classifiers)", "classification_roc_pr.png"),
+            ("LogReg Confusion Matrices (0.50 vs 0.35)", "logreg_confusion_thresholds.png"),
+            ("Decision Tree Depth & Pruning", "decision_tree_depth_pruning.png"),
+            ("Representative Decision Tree (depth=3)", "decision_tree_representative.png"),
+            ("AdaBoost Hyperparameter Study", "adaboost_hyperparam_study.png"),
+            ("Hierarchical Ward Dendrogram", "hierarchical_dendrogram.png"),
+            ("Linkage Comparison", "hierarchical_linkage_comparison.png"),
+            ("Feature Selection (SelectKBest & Lasso)", "feature_selection.png"),
+            ("E01–E09 Summary", "experiments_e01_e09_summary.png"),
+        ]
+        avail = [(t, FIGURES_DIR / fn) for t, fn in figs if (FIGURES_DIR / fn).exists()]
+        if avail:
+            choice = st.selectbox("Pick a diagnostic plot", [t for t, _ in avail])
+            fp = dict(avail)[choice]
+            st.image(str(fp), width="stretch")
+        else:
+            st.info("Run Notebook 02 to generate diagnostic plots under `models/figures/`.")
 
-        y_true = np.asarray(eval_probs["y_true"])
-        y_prob = np.asarray(eval_probs[model_key])
-        m = classification_metrics(y_true, y_prob, threshold=thr)
+    with tab_shap:
+        shap_df = load_csv(SHAP_GLOBAL_FILE)
+        local_shap = load_json(SHAP_LOCAL_FILE)
+        if shap_df is None or local_shap is None:
+            st.info("SHAP outputs not found.")
+        else:
+            top_n = st.slider("Top features", 5, 20, 10)
+            c1, c2 = st.columns(2)
+            for col, task, color in [(c1, "classification", BRAND_PRIMARY), (c2, "regression", BRAND_TEAL)]:
+                sub = shap_df[shap_df["task"] == task].head(top_n).iloc[::-1]
+                col.plotly_chart(style_fig(px.bar(sub, x="mean_abs_shap", y="feature", orientation="h", color_discrete_sequence=[color], title=f"XGBoost {task.title()} SHAP"), 350), width="stretch")
+            task_sel = st.radio("Example task:", ["classification", "regression"], horizontal=True)
+            unit = "(log-odds)" if task_sel == "classification" else "(kWh)"
+            l1, l2 = st.columns(2)
+            with l1:
+                st.caption(f"High Example · pred `{local_shap[task_sel]['high_example']['predicted_value']}`")
+                _render_local_shap(local_shap[task_sel]["high_example"], unit)
+            with l2:
+                st.caption(f"Low Example · pred `{local_shap[task_sel]['low_example']['predicted_value']}`")
+                _render_local_shap(local_shap[task_sel]["low_example"], unit)
 
-        k1, k2, k3, k4, k5 = st.columns(5)
-        with k1:
-            kpi_card("Accuracy", f"{m['Accuracy']:.3f}", "", BRAND_PRIMARY)
-        with k2:
-            kpi_card("Precision", f"{m['Precision']:.3f}", "", BRAND_TEAL)
-        with k3:
-            kpi_card("Recall", f"{m['Recall']:.3f}", "", BRAND_AMBER)
-        with k4:
-            kpi_card("F1 Score", f"{m['F1']:.3f}", "", BRAND_GREEN)
-        with k5:
-            kpi_card("Specificity", f"{m['Specificity']:.3f}", "", "#6366f1")
+    with tab_rob:
+        rob_df = load_csv(ROBUSTNESS_FILE)
+        if rob_df is None:
+            st.info("`bonus_robustness.csv` not found.")
+        else:
+            task = st.radio("Stress-test task:", ["regression", "classification"], horizontal=True)
+            ylabel = "RMSE (kWh — lower better)" if task == "regression" else "ROC-AUC (higher better)"
+            cols = st.columns(3)
+            for col, cond in zip(cols, ["missing_values", "gaussian_noise", "extreme_outliers"]):
+                sub = rob_df[(rob_df["task"] == task) & (rob_df["condition"].isin(["clean_baseline", cond]))].copy()
+                sub["level"] = np.where(sub["condition"] == "clean_baseline", "clean", sub["severity"])
+                col.plotly_chart(style_fig(px.line(sub, x="level", y="primary_value", color="model", markers=True, color_discrete_sequence=[BRAND_PRIMARY, BRAND_AMBER], title=cond.replace("_", " ").title(), labels={"level": "Severity", "primary_value": ylabel}), 300), width="stretch")
+            st.dataframe(rob_df[rob_df["task"] == task], width="stretch", hide_index=True)
 
-        y_pred = (y_prob >= thr).astype(int)
-        tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
-        cm_fig = px.imshow(
-            [[tn, fp], [fn, tp]],
-            text_auto=True,
-            x=["Pred Normal (0)", "Pred Peak (1)"],
-            y=["Actual Normal (0)", "Actual Peak (1)"],
-            color_continuous_scale=["#e0f2fe", BRAND_PRIMARY],
-            title=f"Confusion Matrix — {model_key} @ threshold = {thr:.2f}",
-        )
-        cm_fig.update_coloraxes(showscale=False)
-        st.plotly_chart(style_fig(cm_fig, 320), width="stretch")
+    with tab_thr:
+        eval_probs = load_json(PROBS_FILE)
+        if bonus_summary and "dynamic_threshold" in bonus_summary:
+            rows = [{
+                "Model": m_name,
+                "Dev-Selected Thr": info["selected_threshold_dev_val"],
+                "Test F1 @ 0.50": info["test_at_0.50"]["F1"],
+                "Test F1 @ Selected": info["test_at_selected"]["F1"],
+                "Test Recall @ 0.50": info["test_at_0.50"]["Recall"],
+                "Test Recall @ Selected": info["test_at_selected"]["Recall"],
+            } for m_name, info in bonus_summary["dynamic_threshold"].items()]
+            st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+        if eval_probs is not None:
+            c1, c2 = st.columns([1.1, 1.4])
+            model_key = c1.selectbox("Classifier", list(CLF_MODELS.values()), key="thr_model")
+            thr = c2.slider("Explore Threshold", 0.10, 0.90, 0.50, 0.01, key="thr_slider")
+            y_true = np.asarray(eval_probs["y_true"])
+            y_prob = np.asarray(eval_probs[model_key])
+            m = classification_metrics(y_true, y_prob, threshold=thr)
+            k1, k2, k3, k4 = st.columns(4)
+            with k1:
+                kpi_card("Precision", f"{m['Precision']:.3f}", "", BRAND_TEAL)
+            with k2:
+                kpi_card("Recall", f"{m['Recall']:.3f}", "", BRAND_AMBER)
+            with k3:
+                kpi_card("F1 Score", f"{m['F1']:.3f}", "", BRAND_GREEN)
+            with k4:
+                kpi_card("Specificity", f"{m['Specificity']:.3f}", "", BRAND_PRIMARY)
+            tn, fp, fn, tp = confusion_matrix(y_true, (y_prob >= thr).astype(int), labels=[0, 1]).ravel()
+            cm_fig = px.imshow([[tn, fp], [fn, tp]], text_auto=True, x=["Pred Normal", "Pred Peak"], y=["Actual Normal", "Actual Peak"], color_continuous_scale=["#e0f2fe", BRAND_PRIMARY], title=f"Confusion Matrix @ {thr:.2f}")
+            cm_fig.update_coloraxes(showscale=False)
+            st.plotly_chart(style_fig(cm_fig, 300), width="stretch")
 
 
 # ---------------------------------------------------------------------------
-# Main App Shell & Navigation
+# Main App Shell (Simple 5-Page Menu)
 # ---------------------------------------------------------------------------
 
 def main():
@@ -1229,67 +849,36 @@ def main():
 
     with st.sidebar:
         st.markdown(
-            """
-            <div class="se-sidebar-brand">
-              <div style="font-size:1.15rem;font-weight:800;">⚡ Smart Energy</div>
-              <div style="font-size:0.78rem;opacity:0.8;">ASHRAE Electricity ML Suite</div>
-            </div>
-            """,
+            '<div class="se-sidebar-brand">'
+            '<div style="font-size:1.18rem;font-weight:800;">⚡ Smart Energy</div>'
+            '<div style="font-size:0.78rem;opacity:0.8;">Simple Energy Assistant</div></div>',
             unsafe_allow_html=True,
         )
-
         page = st.radio(
-            "Navigation",
+            "Menu",
             [
-                "1. Overview",
-                "2. EDA & Data Insights",
-                "3. Energy Prediction (Regression)",
-                "4. High Demand (Classification)",
-                "5. Batch Prediction",
-                "6. Model Comparison & E01–E09",
-                "7. Building Clusters",
-                "8. Explainable AI (SHAP)",
-                "9. Robustness Testing",
-                "10. Dynamic Decision Threshold",
+                "🏠 Home & Overview",
+                "⚡ Predict Energy",
+                "📁 Batch CSV Upload",
+                "📊 Insights & Clusters",
+                "🧪 Models & Bonus Lab",
             ],
             label_visibility="collapsed",
         )
-
         st.markdown("---")
         n_models = len(list(MODELS_DIR.glob("*.joblib")))
-        n_figs = len(list(FIGURES_DIR.glob("*.png"))) if FIGURES_DIR.exists() else 0
-        st.markdown(
-            f"""
-            <div class="se-sidebar-status">
-              <b>Artifacts Loaded</b><br>
-              • Pipelines: <b>{n_models}</b> (.joblib)<br>
-              • Diagnostics: <b>{n_figs}</b> figures<br>
-              • Startup mode: <b>No retraining</b>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        st.caption(f"Ready: {n_models} trained models loaded (no retraining).")
 
-    if page.startswith("1."):
-        render_overview(metrics, audit, bonus_summary)
-    elif page.startswith("2."):
-        render_eda(audit)
-    elif page.startswith("3."):
-        render_regression(metrics)
-    elif page.startswith("4."):
-        render_classification(metrics, bonus_summary)
-    elif page.startswith("5."):
+    if page.startswith("🏠"):
+        render_home(metrics, audit)
+    elif page.startswith("⚡"):
+        render_predict(metrics, bonus_summary)
+    elif page.startswith("📁"):
         render_batch()
-    elif page.startswith("6."):
-        render_comparison(metrics)
-    elif page.startswith("7."):
-        render_clusters(metrics)
-    elif page.startswith("8."):
-        render_shap(bonus_summary)
-    elif page.startswith("9."):
-        render_robustness()
-    elif page.startswith("10."):
-        render_threshold(bonus_summary)
+    elif page.startswith("📊"):
+        render_insights_and_clusters(metrics, audit)
+    elif page.startswith("🧪"):
+        render_lab(metrics, bonus_summary)
 
 
 if __name__ == "__main__":
