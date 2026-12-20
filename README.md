@@ -76,6 +76,9 @@ smart-energy-ml/
 ├── docs/
 │   ├── PROJECT_DOCUMENTATION.md                  # Concise Arabic study guide & defense Q&A
 │   ├── TECHNICAL_REPORT.md                       # Full technical report (PDF-ready)
+│   ├── Smart_Energy_Technical_Report.pdf         # Exported PDF technical report
+│   ├── Team_Members.xlsx                         # Clean team roster (#, Student Name, Student ID)
+│   ├── DEMO_VIDEO_SCRIPT.md                      # Step-by-step demo video script
 │   └── report_outline.md                         # Report outline checklist
 ├── models/
 │   ├── *.joblib                                  # Saved leak-free sklearn/XGBoost pipelines
@@ -115,10 +118,10 @@ smart-energy-ml/
 ### Regression (5-fold `TimeSeriesSplit` CV on Dev + Independent Test Set)
 | Model | CV RMSE (mean ± std) | Test MAE | Test RMSE | Test R² | Train (s) | Infer (s) | Size (KB) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Linear Regression | 107.23 ± 13.35 | 56.860 | 88.514 | 0.4692 | 0.390 | 0.020 | 5.80 |
-| AdaBoost Regressor | 84.02 ± 17.15 | 53.808 | 72.475 | 0.6442 | 12.082 | 0.124 | 102.28 |
-| Decision Tree Regressor | 63.18 ± 29.47 | 28.329 | 56.658 | 0.7825 | 0.809 | 0.030 | 70.65 |
-| **XGBoost Regressor (`--monotone` `square_feet`)** | **53.23 ± 22.10** | **23.393** | **45.912** | **0.8572** | 0.617 | 0.031 | 689.92 |
+| Linear Regression | 107.23 ± 13.35 | 56.860 | 88.514 | 0.4692 | 0.527 | 0.036 | 5.80 |
+| AdaBoost Regressor | 84.02 ± 17.15 | 53.808 | 72.475 | 0.6442 | 22.619 | 0.406 | 102.28 |
+| Decision Tree Regressor | 63.18 ± 29.47 | 28.329 | 56.658 | 0.7825 | 1.380 | 0.036 | 70.65 |
+| **XGBoost Regressor (`--monotone` `square_feet`)** | **53.23 ± 22.10** | **23.393** | **45.912** | **0.8572** | 1.091 | 0.053 | 689.92 |
 
 ### Classification (Threshold = `0.50`)
 | Model | CV ROC-AUC (mean ± std) | Test Acc | Test Prec | Test Rec | Test F1 | Test Spec | Test ROC-AUC | Size (KB) |
@@ -126,7 +129,7 @@ smart-energy-ml/
 | Logistic Regression | 0.8712 ± 0.0333 | 0.8199 | 0.7410 | 0.2531 | 0.3774 | **0.9757** | 0.9042 | 5.82 |
 | AdaBoost Classifier | 0.9226 ± 0.0263 | 0.8930 | 0.8497 | 0.6118 | 0.7114 | 0.9703 | 0.9227 | 61.41 |
 | Decision Tree Classifier | 0.9456 ± 0.0560 | 0.9232 | 0.8509 | 0.7807 | 0.8143 | 0.9624 | 0.9494 | 31.69 |
-| **XGBoost Classifier** | **0.9791 ± 0.0208** | **0.9336** | **0.8903** | **0.7892** | **0.8367** | 0.9733 | **0.9766** | 489.50 |
+| **XGBoost Classifier (`--monotone` `square_feet`)** | **0.9767 ± 0.0170** | **0.9327** | **0.8870** | **0.7884** | **0.8348** | 0.9724 | **0.9761** | 440.80 |
 
 ### Clustering (`565` Buildings, No Target Labels, `k = 4`)
 | Method | Silhouette | Davies–Bouldin | Calinski–Harabasz | Iterations | Size (KB) |
@@ -188,12 +191,12 @@ streamlit run app/app.py
 
 ---
 
-## 9. Team Contributions
-| # | Student Name | Student ID | Section | Contribution |
-| :---: | :--- | :---: | :---: | :--- |
-| 1 | ابراهيم عمرو ابراهيم | `23035003` | `[Section]` | `[Role / Modules]` |
-| 2 | احمد حسام عبد المعطي | `23035001` | `[Section]` | `[Role / Modules]` |
-| 3 | احمد عاطف عبد المنعم | `23035002` | `[Section]` | `[Role / Modules]` |
-| 4 | بسمله فوزي محمد ابراهيم | `23035004` | `[Section]` | `[Role / Modules]` |
-| 5 | ملك صالح الدين علي حسن | `23035010` | `[Section]` | `[Role / Modules]` |
-| 6 | انجي احمد عطية عبداللطيف عطية | `23030035` | `[Section]` | `[Role / Modules]` |
+## 9. Team Members
+| # | Student Name | Student ID |
+| :---: | :--- | :---: |
+| 1 | ابراهيم عمرو ابراهيم | `23035003` |
+| 2 | احمد حسام عبد المعطي | `23035001` |
+| 3 | احمد عاطف عبد المنعم | `23035002` |
+| 4 | بسمله فوزي محمد ابراهيم | `23035004` |
+| 5 | ملك صالح الدين علي حسن | `23035010` |
+| 6 | انجي احمد عطية عبداللطيف عطية | `23030035` |

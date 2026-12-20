@@ -17,23 +17,23 @@
   },
   "dynamic_threshold": {
     "xgboost_clf": {
-      "selected_threshold_dev_val": 0.65,
-      "val_f1_at_selected": 0.9071,
+      "selected_threshold_dev_val": 0.75,
+      "val_f1_at_selected": 0.8953,
       "test_at_0.50": {
-        "Accuracy": 0.9336,
-        "Precision": 0.8903,
-        "Recall": 0.7892,
-        "F1": 0.8367,
-        "Specificity": 0.9733,
-        "ROC_AUC": 0.9766
+        "Accuracy": 0.9327,
+        "Precision": 0.887,
+        "Recall": 0.7884,
+        "F1": 0.8348,
+        "Specificity": 0.9724,
+        "ROC_AUC": 0.9761
       },
       "test_at_selected": {
-        "Accuracy": 0.9341,
-        "Precision": 0.9226,
-        "Recall": 0.7579,
-        "F1": 0.8322,
-        "Specificity": 0.9825,
-        "ROC_AUC": 0.9766
+        "Accuracy": 0.9345,
+        "Precision": 0.9434,
+        "Recall": 0.7405,
+        "F1": 0.8297,
+        "Specificity": 0.9878,
+        "ROC_AUC": 0.9761
       }
     },
     "logistic_regression": {

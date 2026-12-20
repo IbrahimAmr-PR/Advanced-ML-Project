@@ -28,8 +28,8 @@
     "kb": 5.82
   },
   "xgboost_clf.joblib": {
-    "bytes": 501245,
-    "kb": 489.5
+    "bytes": 451382,
+    "kb": 440.8
   },
   "xgboost_reg.joblib": {
     "bytes": 706473,
