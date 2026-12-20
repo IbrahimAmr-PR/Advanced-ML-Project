@@ -119,8 +119,22 @@ def get_regression_models(monotone_sqft: bool = False, n_features: int | None = 
     }
 
 
-def get_classification_models() -> dict:
+def get_classification_models(monotone_sqft: bool = False, n_features: int | None = None) -> dict:
     """Return classification model configurations as {name: (scaler_type, estimator)}."""
+    xgb_kwargs = dict(
+        n_estimators=150,
+        max_depth=6,
+        learning_rate=0.1,
+        eval_metric="logloss",
+        random_state=RANDOM_SEED,
+        n_jobs=-1,
+    )
+    if monotone_sqft:
+        if n_features is None or n_features < 1:
+            raise ValueError("n_features must be provided when monotone_sqft=True")
+        # Enforce non-decreasing peak probability with square_feet (index 0 in transformed matrix)
+        xgb_kwargs["monotone_constraints"] = (1,) + (0,) * (n_features - 1)
+
     return {
         "logistic_regression": (
             "standard",
@@ -145,14 +159,7 @@ def get_classification_models() -> dict:
         ),
         "xgboost_clf": (
             "none",
-            XGBClassifier(
-                n_estimators=150,
-                max_depth=6,
-                learning_rate=0.1,
-                eval_metric="logloss",
-                random_state=RANDOM_SEED,
-                n_jobs=-1,
-            ),
+            XGBClassifier(**xgb_kwargs),
         ),
     }
 
@@ -316,7 +323,7 @@ def main():
     parser.add_argument(
         "--monotone",
         action="store_true",
-        help="Constrain XGBoost Regressor to be non-decreasing with square_feet.",
+        help="Constrain XGBoost Regressor and Classifier to be non-decreasing with square_feet.",
     )
     args = parser.parse_args()
 
@@ -334,7 +341,7 @@ def main():
     if args.monotone:
         pre_check = build_preprocessor(NUMERIC_FEATURES, CATEGORICAL_FEATURES, scaler_type="none")
         n_transformed = int(pre_check.fit_transform(X_train).shape[1])
-        print(f"Monotone constraint enabled: XGBoost Regressor is non-decreasing with square_feet ({n_transformed} features).")
+        print(f"Monotone constraint enabled: XGBoost Regressor & Classifier are non-decreasing with square_feet ({n_transformed} features).")
 
     reg_results, _ = train_supervised_group(
         models=get_regression_models(monotone_sqft=args.monotone, n_features=n_transformed),
@@ -347,7 +354,7 @@ def main():
     )
 
     clf_results, eval_probs = train_supervised_group(
-        models=get_classification_models(),
+        models=get_classification_models(monotone_sqft=args.monotone, n_features=n_transformed),
         task="classification",
         X_train=X_train,
         y_train=targets["y_clf_train"],

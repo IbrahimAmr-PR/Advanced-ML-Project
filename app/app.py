@@ -141,7 +141,7 @@ def inject_styles():
             color: {NAVY} !important;
           }}
           .block-container {{
-            padding-top: 1.5rem;
+            padding-top: 2.8rem;
             padding-bottom: 2.5rem;
             max-width: 1220px;
           }}
@@ -612,11 +612,7 @@ def render_predict(metrics, bonus_summary):
             m1, m2, m3 = st.columns(3)
             reg_label = m1.selectbox("Forecast Model", list(REG_MODELS.keys()))
             clf_label = m2.selectbox("Peak Alert Model", list(CLF_MODELS.keys()))
-            clf_key_preview = CLF_MODELS[clf_label]
-            default_thr = 0.50
-            if bonus_summary and clf_key_preview in bonus_summary.get("dynamic_threshold", {}):
-                default_thr = float(bonus_summary["dynamic_threshold"][clf_key_preview]["selected_threshold_dev_val"])
-            threshold = m3.slider("Alert Sensitivity (Threshold)", 0.10, 0.90, default_thr, 0.05)
+            threshold = m3.slider("Alert Sensitivity (Threshold)", 0.10, 0.90, 0.50, 0.05)
 
         submitted = st.form_submit_button("Get Prediction Now")
 
@@ -654,9 +650,8 @@ def render_predict(metrics, bonus_summary):
     is_peak = prob >= threshold
     r_col, p_col = st.columns(2)
     with r_col:
-        cls_r = "se-result-peak" if pred_kwh >= peak_thr else "se-result-info"
         st.markdown(
-            f'<div class="se-result-banner {cls_r}">'
+            f'<div class="se-result-banner se-result-info">'
             f'<div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;">Predicted Electricity Usage</div>'
             f'<div style="font-size:2.2rem;font-weight:800;margin:0.15rem 0;">{pred_kwh:,.1f} kWh</div>'
             f'<div style="font-size:0.88rem;">Model: <b>{reg_label}</b> · Peak cutoff: {peak_thr:.1f} kWh</div>'
@@ -675,6 +670,15 @@ def render_predict(metrics, bonus_summary):
             unsafe_allow_html=True,
         )
     st.progress(min(max(prob, 0.0), 1.0), text=f"Peak Risk Meter: {prob:.1%}")
+
+    reg_above = pred_kwh >= peak_thr
+    if reg_above != is_peak:
+        st.info(
+            f"Note: The regression model predicts **{pred_kwh:,.1f} kWh** (vs. {peak_thr:.1f} kWh cutoff) "
+            f"while the separate classification model estimates **{prob:.1%}** peak probability "
+            f"(alert threshold: {threshold:.0%}). If you haven't re-run `python -m src.train --monotone` "
+            "after the latest update, run it once to align both XGBoost models monotonically with floor area."
+        )
 
     # Transparent floor-area sensitivity view (explains tree steps vs smooth linear trend)
     with st.expander("How does floor area affect this forecast? (Tree Steps vs. Smooth Trend)"):
@@ -698,7 +702,7 @@ def render_predict(metrics, bonus_summary):
             "Note: Tree models (XGBoost / Decision Tree / AdaBoost) step up or down locally because training buildings "
             "of similar size have different real-world efficiencies (e.g., an older quiet 83k sq ft building vs. a dense "
             "65k sq ft building). Linear Regression always follows the smooth overall upward trend. "
-            "Retraining XGBoost with `python -m src.train --monotone` enforces strict upward monotonicity on floor area."
+            "Retraining XGBoost Regressor & Classifier with `python -m src.train --monotone` enforces strict upward monotonicity on floor area."
         )
 
     if reg_key == "xgboost_reg":
