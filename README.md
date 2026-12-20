@@ -115,18 +115,18 @@ smart-energy-ml/
 ### Regression (5-fold `TimeSeriesSplit` CV on Dev + Independent Test Set)
 | Model | CV RMSE (mean ± std) | Test MAE | Test RMSE | Test R² | Train (s) | Infer (s) | Size (KB) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Linear Regression | 107.23 ± 13.35 | 56.860 | 88.514 | 0.4692 | 0.264 | 0.046 | 5.78 |
-| AdaBoost Regressor | 83.52 ± 17.02 | 48.827 | 70.339 | 0.6648 | 8.608 | 0.130 | 129.33 |
-| Decision Tree Regressor | 63.34 ± 29.41 | 28.334 | 56.687 | 0.7823 | 0.745 | 0.023 | 70.53 |
-| **XGBoost Regressor** | **49.81 ± 24.62** | **20.007** | **41.728** | **0.8820** | 0.616 | 0.035 | 692.16 |
+| Linear Regression | 107.23 ± 13.35 | 56.860 | 88.514 | 0.4692 | 0.390 | 0.020 | 5.80 |
+| AdaBoost Regressor | 84.02 ± 17.15 | 53.808 | 72.475 | 0.6442 | 12.082 | 0.124 | 102.28 |
+| Decision Tree Regressor | 63.18 ± 29.47 | 28.329 | 56.658 | 0.7825 | 0.809 | 0.030 | 70.65 |
+| **XGBoost Regressor (`--monotone` `square_feet`)** | **53.23 ± 22.10** | **23.393** | **45.912** | **0.8572** | 0.617 | 0.031 | 689.92 |
 
 ### Classification (Threshold = `0.50`)
 | Model | CV ROC-AUC (mean ± std) | Test Acc | Test Prec | Test Rec | Test F1 | Test Spec | Test ROC-AUC | Size (KB) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Logistic Regression | 0.8712 ± 0.0333 | 0.8199 | 0.7410 | 0.2531 | 0.3774 | **0.9757** | 0.9042 | 5.82 |
 | AdaBoost Classifier | 0.9226 ± 0.0263 | 0.8930 | 0.8497 | 0.6118 | 0.7114 | 0.9703 | 0.9227 | 61.41 |
-| Decision Tree Classifier | 0.9440 ± 0.0553 | 0.9289 | 0.8741 | 0.7832 | 0.8261 | 0.9690 | 0.9500 | 30.93 |
-| **XGBoost Classifier** | **0.9791 ± 0.0208** | **0.9336** | **0.8903** | **0.7892** | **0.8367** | 0.9733 | **0.9766** | 489.42 |
+| Decision Tree Classifier | 0.9456 ± 0.0560 | 0.9232 | 0.8509 | 0.7807 | 0.8143 | 0.9624 | 0.9494 | 31.69 |
+| **XGBoost Classifier** | **0.9791 ± 0.0208** | **0.9336** | **0.8903** | **0.7892** | **0.8367** | 0.9733 | **0.9766** | 489.50 |
 
 ### Clustering (`565` Buildings, No Target Labels, `k = 4`)
 | Method | Silhouette | Davies–Bouldin | Calinski–Harabasz | Iterations | Size (KB) |
@@ -161,16 +161,15 @@ Full results live in `models/experiments_e01_e09.csv` and `notebooks/02_modeling
 ## 8. Setup, Testing & Launch Instructions
 ```powershell
 # 1. Install dependencies (inside smart-energy-ml/)
-#    Note: committed .joblib models were serialized with scikit-learn 1.8.0.
-#    If running an older scikit-learn (e.g., 1.7.x), upgrade it or re-run `python -m src.train`.
 pip install -r requirements.txt
 
 # 2. Download Kaggle ASHRAE files into data/raw/:
 #    train.csv, building_metadata.csv, weather_train.csv
 
 # 3. Run pipeline (already executed; rerun only to regenerate artifacts)
+#    --monotone enforces non-decreasing predictions with square_feet on XGBoost Regressor
 python -m src.data_prep
-python -m src.train
+python -m src.train --monotone
 python -m src.experiments
 python -m src.bonus
 

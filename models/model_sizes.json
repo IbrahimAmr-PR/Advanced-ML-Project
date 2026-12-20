@@ -4,35 +4,35 @@
     "kb": 61.41
   },
   "adaboost_reg.joblib": {
-    "bytes": 132434,
-    "kb": 129.33
+    "bytes": 104738,
+    "kb": 102.28
   },
   "decision_tree_clf.joblib": {
-    "bytes": 31668,
-    "kb": 30.93
+    "bytes": 32452,
+    "kb": 31.69
   },
   "decision_tree_reg.joblib": {
-    "bytes": 72220,
-    "kb": 70.53
+    "bytes": 72348,
+    "kb": 70.65
   },
   "kmeans_plus_plus.joblib": {
     "bytes": 7606,
     "kb": 7.43
   },
   "linear_regression.joblib": {
-    "bytes": 5922,
-    "kb": 5.78
+    "bytes": 5938,
+    "kb": 5.8
   },
   "logistic_regression.joblib": {
     "bytes": 5962,
     "kb": 5.82
   },
   "xgboost_clf.joblib": {
-    "bytes": 501166,
-    "kb": 489.42
+    "bytes": 501245,
+    "kb": 489.5
   },
   "xgboost_reg.joblib": {
-    "bytes": 708772,
-    "kb": 692.16
+    "bytes": 706473,
+    "kb": 689.92
   }
 }

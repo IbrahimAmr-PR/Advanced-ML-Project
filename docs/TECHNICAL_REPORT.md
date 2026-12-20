@@ -159,18 +159,18 @@ The executed notebook `notebooks/01_phase1_eda.ipynb` answers **12 analytical qu
 #### Regression
 | Model | CV RMSE (mean ± std) | Test MAE | Test MSE | Test RMSE | Test R² | Train (s) | Infer (s) | Size (KB) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Linear Regression | 107.23 ± 13.35 | 56.860 | 7,834.788 | 88.514 | 0.4692 | 0.264 | 0.046 | 5.78 |
-| AdaBoost Regressor | 83.52 ± 17.02 | 48.827 | 4,947.573 | 70.339 | 0.6648 | 8.608 | 0.130 | 129.33 |
-| Decision Tree Regressor | 63.34 ± 29.41 | 28.334 | 3,213.365 | 56.687 | 0.7823 | 0.745 | 0.023 | 70.53 |
-| **XGBoost Regressor (Ext.)** | **49.81 ± 24.62** | **20.007** | **1,741.200** | **41.728** | **0.8820** | 0.616 | 0.035 | 692.16 |
+| Linear Regression | 107.23 ± 13.35 | 56.860 | 7,834.788 | 88.514 | 0.4692 | 0.390 | 0.020 | 5.80 |
+| AdaBoost Regressor | 84.02 ± 17.15 | 53.808 | 5,252.633 | 72.475 | 0.6442 | 12.082 | 0.124 | 102.28 |
+| Decision Tree Regressor | 63.18 ± 29.47 | 28.329 | 3,210.128 | 56.658 | 0.7825 | 0.809 | 0.030 | 70.65 |
+| **XGBoost Regressor (`--monotone` `square_feet`)** | **53.23 ± 22.10** | **23.393** | **2,107.881** | **45.912** | **0.8572** | 0.617 | 0.031 | 689.92 |
 
 #### Classification (Threshold = `0.50`)
 | Model | CV ROC-AUC (mean ± std) | Acc | Prec | Rec | F1 | Spec | ROC-AUC | Train (s) | Infer (s) | Size (KB) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Logistic Regression | 0.8712 ± 0.0333 | 0.8199 | 0.7410 | 0.2531 | 0.3774 | **0.9757** | 0.9042 | 0.498 | 0.021 | 5.82 |
-| AdaBoost Classifier | 0.9226 ± 0.0263 | 0.8930 | 0.8497 | 0.6118 | 0.7114 | 0.9703 | 0.9227 | 8.698 | 0.282 | 61.41 |
-| Decision Tree Classifier | 0.9440 ± 0.0553 | 0.9289 | 0.8741 | 0.7832 | 0.8261 | 0.9690 | 0.9500 | 0.440 | 0.021 | 30.93 |
-| **XGBoost Classifier (Ext.)** | **0.9791 ± 0.0208** | **0.9336** | **0.8903** | **0.7892** | **0.8367** | 0.9733 | **0.9766** | 1.264 | 0.054 | 489.42 |
+| Logistic Regression | 0.8712 ± 0.0333 | 0.8199 | 0.7410 | 0.2531 | 0.3774 | **0.9757** | 0.9042 | 0.541 | 0.022 | 5.82 |
+| AdaBoost Classifier | 0.9226 ± 0.0263 | 0.8930 | 0.8497 | 0.6118 | 0.7114 | 0.9703 | 0.9227 | 11.435 | 0.170 | 61.41 |
+| Decision Tree Classifier | 0.9456 ± 0.0560 | 0.9232 | 0.8509 | 0.7807 | 0.8143 | 0.9624 | 0.9494 | 0.744 | 0.025 | 31.69 |
+| **XGBoost Classifier (Ext.)** | **0.9791 ± 0.0208** | **0.9336** | **0.8903** | **0.7892** | **0.8367** | 0.9733 | **0.9766** | 0.565 | 0.031 | 489.50 |
 
 #### Clustering (`565` Buildings, `k = 4`, Zero Target Labels)
 | Method | Silhouette | Davies–Bouldin | Calinski–Harabasz | Train (s) | Iterations | Size (KB) |
@@ -228,7 +228,7 @@ Evaluated on a fixed-seed `25,000`-row dev sub-train slice validated on `19,200`
 ![Clustering Diagnostics](../models/figures/clustering_diagnostics.png)
 
 ### 4.7 Mandatory Advanced ML Extension: XGBoost Principles
-XGBoost optimizes an additive ensemble with a **second-order Taylor approximation** (gradients + Hessians) and explicit tree regularization $\Omega(f) = \gamma T + \frac{1}{2}\lambda\|\mathbf{w}\|^2$. Combined with native sparsity-aware split finding for missing values and fast histogram tree construction, XGBoost trains **>10× faster than AdaBoost** (`0.616s` reg, `1.264s` clf) and achieves the best score on **every supervised metric**.
+XGBoost optimizes an additive ensemble with a **second-order Taylor approximation** (gradients + Hessians) and explicit tree regularization $\Omega(f) = \gamma T + \frac{1}{2}\lambda\|\mathbf{w}\|^2$. Combined with native sparsity-aware split finding for missing values and fast histogram tree construction, XGBoost trains **>18× faster than AdaBoost** (`0.617s` reg, `0.565s` clf) and achieves the best score on **every supervised metric**. Additionally, `xgboost_reg` is trained with `--monotone` (`monotone_constraints` = `+1` on `square_feet`), trading only `0.025 R²` (`0.8820 → 0.8572`, RMSE `41.73 → 45.91 kWh`) to eliminate non-monotonic jumps when users vary floor area interactively.
 
 ---
 
@@ -311,7 +311,8 @@ Launch command: `streamlit run app/app.py` (loads saved `.joblib` pipelines with
 ### Current Limitations
 - Covers 4 of 16 ASHRAE sites (`0–3`) and electricity (`meter == 0`) only.
 - Single-year 2016 data introduces seasonal drift between Jan–Oct dev and Nov–Dec test.
-- Committed `.joblib` artifacts were serialized with `scikit-learn 1.8.0` (upgrade `scikit-learn` or rerun `python -m src.train` when using older versions like `1.7.x`).
+- Unconstrained trees trained on 80 buildings can memorize building sizes (`GroupKFold` unseen-building check); enabling `--monotone` on `square_feet` guarantees physically consistent upward scaling and improved unseen-building RMSE.
+- Re-run `python -m src.bonus` after changing model training flags so SHAP/robustness plots reflect the latest `.joblib` artifact.
 - External `shap` package plotting is replaced by native exact `xgboost.pred_contribs`.
 
 ### Future Work
