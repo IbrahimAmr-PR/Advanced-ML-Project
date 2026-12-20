@@ -1,11 +1,12 @@
 """
 Streamlit web application for the Smart Energy Analytics ML System.
 
-Simplified, user-friendly 5-page design:
-  1. Home & Overview       - Project snapshot, KPIs, and quick-start guide
-  2. Predict Energy        - ONE unified form (presets + 5 simple inputs -> kWh + Peak Alert + SHAP)
+Clean, high-contrast, light-locked theme (works identically regardless of OS/browser
+dark mode) with 5 intuitive pages:
+  1. Home & Overview       - Snapshot KPIs and 3-step quick start
+  2. Predict Energy        - Unified form (presets + 5 simple fields -> kWh + Peak Alert + SHAP + Size Curve)
   3. Batch CSV Upload      - Guided 3-step CSV scoring with peak filter and download
-  4. Insights & Clusters   - Interactive EDA + Building Clusters (+ plot new building star)
+  4. Insights & Clusters   - Interactive filtered EDA + Building Groups (+ new building star)
   5. Models & Bonus Lab    - Comparison tables, E01-E09, diagnostic plots, SHAP, Robustness, Threshold
 
 Does NOT retrain any models on startup.
@@ -43,7 +44,7 @@ from src.utils import (
 )
 
 # ---------------------------------------------------------------------------
-# Paths & Constants
+# Paths & Palette
 # ---------------------------------------------------------------------------
 
 METRICS_FILE = MODELS_DIR / "metrics_summary.json"
@@ -58,13 +59,17 @@ BONUS_SUMMARY_FILE = MODELS_DIR / "bonus_summary.json"
 FIGURES_DIR = MODELS_DIR / "figures"
 SAMPLES_DIR = PROJECT_ROOT / "samples"
 
-BRAND_PRIMARY = "#0b4f6c"
-BRAND_TEAL = "#0ea5a4"
-BRAND_NAVY = "#0b2545"
-BRAND_AMBER = "#d97706"
-BRAND_RED = "#dc2626"
-BRAND_GREEN = "#059669"
-PLOT_PALETTE = [BRAND_PRIMARY, BRAND_TEAL, "#f59e0b", "#6366f1", BRAND_RED, BRAND_GREEN]
+NAVY = "#0f172a"
+SLATE = "#334155"
+MUTED = "#475569"
+PRIMARY = "#0b5c80"
+PRIMARY_DARK = "#084460"
+TEAL = "#0d9488"
+TEAL_DARK = "#0f766e"
+AMBER = "#d97706"
+RED = "#dc2626"
+GREEN = "#059669"
+PLOT_PALETTE = [PRIMARY, TEAL, "#d97706", "#6366f1", RED, GREEN]
 
 REG_MODELS = {
     "XGBoost (Best)": "xgboost_reg",
@@ -103,17 +108,17 @@ MONTH_NAMES = [
 ]
 
 SCENARIO_PRESETS = {
-    "🏫 Campus Building": {
+    "Campus Building": {
         "site_id": "0", "primary_use": "Education", "square_feet": 75000.0,
         "air_temperature": 24.0, "hour": 11, "day": "Wednesday", "month": "October",
         "building_age": 25.0, "dew_temperature": 15.0, "wind_speed": 2.5,
     },
-    "🏢 Peak Summer Office": {
+    "Peak Summer Office": {
         "site_id": "2", "primary_use": "Office", "square_feet": 180000.0,
         "air_temperature": 33.0, "hour": 14, "day": "Tuesday", "month": "August",
         "building_age": 12.0, "dew_temperature": 21.0, "wind_speed": 2.0,
     },
-    "🌙 Quiet Winter Night": {
+    "Quiet Winter Night": {
         "site_id": "3", "primary_use": "Public services", "square_feet": 22000.0,
         "air_temperature": 6.0, "hour": 2, "day": "Sunday", "month": "December",
         "building_age": 45.0, "dew_temperature": 1.0, "wind_speed": 4.0,
@@ -122,101 +127,294 @@ SCENARIO_PRESETS = {
 
 
 # ---------------------------------------------------------------------------
-# Clean, Friendly Design System
+# High-Contrast, Bulletproof Design System (No Dark-Mode Clashes!)
 # ---------------------------------------------------------------------------
 
 def inject_styles():
+    """Explicit foreground + background rules on every element and button state."""
     st.markdown(
         f"""
         <style>
-          .stApp {{ background-color: #f4f7fb; }}
-          .block-container {{ padding-top: 1.35rem; padding-bottom: 2.5rem; max-width: 1220px; }}
+          /* Base canvas & guaranteed dark readable text */
+          html, body, .stApp {{
+            background-color: #f5f7fb !important;
+            color: {NAVY} !important;
+          }}
+          .block-container {{
+            padding-top: 1.5rem;
+            padding-bottom: 2.5rem;
+            max-width: 1220px;
+          }}
+          .stApp h1, .stApp h2, .stApp h3, .stApp h4 {{
+            color: {NAVY} !important;
+          }}
+          .stApp label, .stApp [data-testid="stWidgetLabel"] p {{
+            color: #1e293b !important;
+            font-weight: 600 !important;
+          }}
+          .stApp [data-testid="stCaptionContainer"],
+          .stApp [data-testid="stCaptionContainer"] p {{
+            color: {MUTED} !important;
+          }}
 
+          /* Clean dark navy sidebar — scoped strictly (NO '*' wildcard!) */
           [data-testid="stSidebar"] {{
-            background: linear-gradient(180deg, {BRAND_NAVY} 0%, #10325a 100%);
+            background-color: {NAVY} !important;
+            border-right: 1px solid #1e293b;
           }}
-          [data-testid="stSidebar"] * {{ color: #e8f1f8; }}
-          [data-testid="stSidebar"] hr {{ border-color: rgba(255,255,255,0.16); }}
-          [data-testid="stSidebar"] [data-baseweb="radio"] label {{
-            padding: 8px 12px;
-            border-radius: 10px;
-            margin-bottom: 4px;
-            font-size: 0.96rem;
-            transition: background 0.15s ease;
+          [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+          [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {{
+            color: #cbd5e1 !important;
           }}
-          [data-testid="stSidebar"] [data-baseweb="radio"] label:hover {{
-            background: rgba(14, 165, 164, 0.25);
+          [data-testid="stSidebar"] hr {{
+            border-color: #1e293b !important;
+          }}
+          [data-testid="stSidebar"] div[role="radiogroup"] label {{
+            background-color: transparent !important;
+            border: 1px solid transparent !important;
+            border-radius: 10px !important;
+            padding: 9px 12px !important;
+            margin-bottom: 5px !important;
+            transition: all 0.15s ease !important;
+          }}
+          [data-testid="stSidebar"] div[role="radiogroup"] label p {{
+            color: #e2e8f0 !important;
+            font-size: 0.95rem !important;
+            font-weight: 600 !important;
+          }}
+          [data-testid="stSidebar"] div[role="radiogroup"] label:hover {{
+            background-color: #1e293b !important;
+            border-color: #334155 !important;
+          }}
+          [data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {{
+            background-color: {PRIMARY} !important;
+            border-color: #38bdf8 !important;
+          }}
+          [data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) p {{
+            color: #ffffff !important;
+            font-weight: 700 !important;
           }}
 
+          /* Secondary buttons (presets & regular buttons) — rock-solid contrast */
+          .stApp .stButton > button {{
+            background-color: #ffffff !important;
+            color: {NAVY} !important;
+            border: 1.5px solid #cbd5e1 !important;
+            border-radius: 10px !important;
+            padding: 0.5rem 1rem !important;
+            font-weight: 600 !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+            transition: all 0.15s ease !important;
+          }}
+          .stApp .stButton > button p,
+          .stApp .stButton > button span {{
+            color: {NAVY} !important;
+          }}
+          .stApp .stButton > button:hover {{
+            background-color: #e0f2fe !important;
+            border-color: {PRIMARY} !important;
+          }}
+          .stApp .stButton > button:hover p,
+          .stApp .stButton > button:hover span {{
+            color: {PRIMARY_DARK} !important;
+          }}
+          .stApp .stButton > button:active,
+          .stApp .stButton > button:focus {{
+            background-color: #bae6fd !important;
+            border-color: {PRIMARY_DARK} !important;
+            outline: none !important;
+          }}
+
+          /* Primary form submit button */
+          .stApp .stFormSubmitButton > button {{
+            background-color: {PRIMARY} !important;
+            color: #ffffff !important;
+            border: 1.5px solid {PRIMARY} !important;
+            border-radius: 10px !important;
+            padding: 0.58rem 1.35rem !important;
+            font-weight: 700 !important;
+            box-shadow: 0 3px 10px rgba(11, 92, 128, 0.25) !important;
+            transition: all 0.15s ease !important;
+          }}
+          .stApp .stFormSubmitButton > button p,
+          .stApp .stFormSubmitButton > button span {{
+            color: #ffffff !important;
+          }}
+          .stApp .stFormSubmitButton > button:hover {{
+            background-color: {PRIMARY_DARK} !important;
+            border-color: {PRIMARY_DARK} !important;
+          }}
+          .stApp .stFormSubmitButton > button:active {{
+            background-color: #063147 !important;
+          }}
+
+          /* Download buttons */
+          .stApp .stDownloadButton > button {{
+            background-color: {TEAL} !important;
+            color: #ffffff !important;
+            border: 1.5px solid {TEAL} !important;
+            border-radius: 10px !important;
+            padding: 0.52rem 1.15rem !important;
+            font-weight: 700 !important;
+            transition: all 0.15s ease !important;
+          }}
+          .stApp .stDownloadButton > button p,
+          .stApp .stDownloadButton > button span {{
+            color: #ffffff !important;
+          }}
+          .stApp .stDownloadButton > button:hover {{
+            background-color: {TEAL_DARK} !important;
+            border-color: {TEAL_DARK} !important;
+          }}
+
+          /* Cards, Forms & Expanders — crisp white surfaces */
+          div[data-testid="stForm"] {{
+            background-color: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 14px !important;
+            padding: 1.2rem 1.25rem 0.85rem 1.25rem !important;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+          }}
+          div[data-testid="stExpander"] {{
+            background-color: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 12px !important;
+          }}
+          div[data-testid="stExpander"] summary p {{
+            color: {NAVY} !important;
+            font-weight: 600 !important;
+          }}
+
+          /* Tabs — clear selected underline & readable inactive tabs */
+          button[data-baseweb="tab"] {{
+            background-color: transparent !important;
+            color: {MUTED} !important;
+            font-weight: 600 !important;
+            font-size: 0.94rem !important;
+          }}
+          button[data-baseweb="tab"] p {{
+            color: inherit !important;
+          }}
+          button[data-baseweb="tab"][aria-selected="true"] {{
+            color: {PRIMARY} !important;
+            border-bottom: 3px solid {PRIMARY} !important;
+          }}
+
+          /* Hero banner */
           .se-hero {{
-            background: linear-gradient(125deg, {BRAND_NAVY} 0%, {BRAND_PRIMARY} 58%, {BRAND_TEAL} 100%);
+            background: linear-gradient(125deg, #0f172a 0%, #0b5c80 60%, #0d9488 100%);
             color: #ffffff;
-            padding: 1.8rem 2rem;
+            padding: 1.85rem 2.1rem;
             border-radius: 16px;
             margin-bottom: 1.25rem;
-            box-shadow: 0 10px 26px rgba(11, 37, 69, 0.14);
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
           }}
-          .se-hero h1 {{ color: #fff !important; font-size: 2rem !important; font-weight: 800 !important; margin: 0 0 0.45rem 0 !important; }}
-          .se-hero p {{ color: #e2eff8; font-size: 0.98rem; margin: 0; max-width: 780px; }}
+          .se-hero h1 {{
+            color: #ffffff !important;
+            font-size: 2rem !important;
+            font-weight: 800 !important;
+            margin: 0 0 0.45rem 0 !important;
+            padding: 0 !important;
+          }}
+          .se-hero p {{
+            color: #e2e8f0 !important;
+            font-size: 0.98rem;
+            margin: 0;
+            max-width: 760px;
+            line-height: 1.5;
+          }}
 
+          /* Page header */
           .se-page-header {{
             margin-bottom: 1rem;
-            padding-bottom: 0.55rem;
-            border-bottom: 2px solid #dbe6f0;
+            padding-bottom: 0.6rem;
+            border-bottom: 2px solid #cbd5e1;
           }}
-          .se-page-title {{ font-size: 1.65rem; font-weight: 800; color: {BRAND_NAVY}; margin: 0; }}
-          .se-page-desc {{ font-size: 0.94rem; color: #526578; margin: 0.2rem 0 0 0; }}
+          .se-page-title {{
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: {NAVY};
+            margin: 0;
+          }}
+          .se-page-desc {{
+            font-size: 0.94rem;
+            color: {SLATE};
+            margin: 0.2rem 0 0 0;
+          }}
 
+          /* KPI cards */
           .se-card {{
-            background: #ffffff;
-            border: 1px solid #e1e9f2;
-            border-left: 4px solid {BRAND_PRIMARY};
+            background-color: #ffffff;
+            border: 1px solid #d7e0ea;
+            border-left: 5px solid {PRIMARY};
             border-radius: 12px;
-            padding: 0.95rem 1.05rem;
+            padding: 0.95rem 1.1rem;
             box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
             margin-bottom: 0.65rem;
-            height: 100%;
           }}
-          .se-card-label {{ font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #607387; }}
-          .se-card-val {{ font-size: 1.5rem; font-weight: 800; color: {BRAND_NAVY}; margin: 0.18rem 0; }}
-          .se-card-sub {{ font-size: 0.8rem; color: #5b7083; }}
+          .se-card-label {{
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: {MUTED};
+          }}
+          .se-card-val {{
+            font-size: 1.52rem;
+            font-weight: 800;
+            color: {NAVY};
+            margin: 0.2rem 0;
+            line-height: 1.2;
+          }}
+          .se-card-sub {{
+            font-size: 0.8rem;
+            color: {SLATE};
+          }}
 
+          /* Step guide cards */
+          .se-step {{
+            background-color: #ffffff;
+            border: 1px solid #d7e0ea;
+            border-radius: 12px;
+            padding: 1rem 1.15rem;
+            margin-bottom: 0.6rem;
+            font-size: 0.92rem;
+            color: {SLATE};
+            line-height: 1.5;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+          }}
+          .se-step b {{ color: {NAVY}; }}
+
+          /* Result banners */
           .se-result-banner {{
             border-radius: 14px;
-            padding: 1.15rem 1.35rem;
-            margin: 0.6rem 0;
-            border: 1px solid transparent;
+            padding: 1.2rem 1.4rem;
+            margin: 0.65rem 0;
+            border: 1.5px solid transparent;
           }}
-          .se-result-peak {{ background: #fff7ed; border-color: #fdba74; color: #9a3412; }}
-          .se-result-normal {{ background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }}
-          .se-result-info {{ background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }}
+          .se-result-peak {{
+            background-color: #fff7ed;
+            border-color: #fb923c;
+            color: #7c2d12;
+          }}
+          .se-result-normal {{
+            background-color: #ecfdf5;
+            border-color: #34d399;
+            color: #064e3b;
+          }}
+          .se-result-info {{
+            background-color: #eff6ff;
+            border-color: #60a5fa;
+            color: #1e3a8a;
+          }}
 
-          .se-step {{
-            background: #ffffff;
-            border: 1px solid #e1e9f2;
-            border-radius: 12px;
-            padding: 0.9rem 1.1rem;
-            margin-bottom: 0.6rem;
-            font-size: 0.9rem;
-            color: #2c3e50;
-          }}
+          /* Sidebar brand */
           .se-sidebar-brand {{
-            background: rgba(255,255,255,0.09);
-            border: 1px solid rgba(255,255,255,0.16);
+            background-color: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 12px;
-            padding: 0.9rem 1rem;
-            margin-bottom: 0.9rem;
-          }}
-          .stButton > button, .stDownloadButton > button {{ border-radius: 10px !important; font-weight: 600 !important; }}
-          .stFormSubmitButton > button {{
-            background: linear-gradient(90deg, {BRAND_PRIMARY}, {BRAND_TEAL}) !important;
-            color: #ffffff !important; border: none !important; border-radius: 10px !important;
-            font-weight: 700 !important; padding: 0.55rem 1.25rem !important;
-          }}
-          div[data-testid="stForm"] {{
-            background: #ffffff; border: 1px solid #e1e9f2; border-radius: 14px;
-            padding: 1.15rem 1.2rem 0.75rem 1.2rem;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            padding: 0.95rem 1rem;
+            margin-bottom: 1rem;
           }}
         </style>
         """,
@@ -232,7 +430,7 @@ def page_header(title: str, desc: str):
     )
 
 
-def kpi_card(label: str, value: str, sub: str = "", accent: str = BRAND_PRIMARY):
+def kpi_card(label: str, value: str, sub: str = "", accent: str = PRIMARY):
     sub_html = f'<div class="se-card-sub">{sub}</div>' if sub else ""
     st.markdown(
         f'<div class="se-card" style="border-left-color:{accent};">'
@@ -247,14 +445,14 @@ def style_fig(fig: go.Figure, height: int = 350) -> go.Figure:
         template="plotly_white",
         height=height,
         margin=dict(l=16, r=16, t=46, b=16),
-        paper_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
-        title_font=dict(size=14, color=BRAND_NAVY),
-        font=dict(color="#2c3e50", size=12),
-        legend=dict(orientation="h", yanchor="bottom", y=-0.26, xanchor="center", x=0.5),
+        title_font=dict(size=14, color=NAVY),
+        font=dict(color=SLATE, size=12),
+        legend=dict(orientation="h", yanchor="bottom", y=-0.28, xanchor="center", x=0.5, font=dict(color=SLATE)),
     )
-    fig.update_xaxes(gridcolor="#edf2f7", zerolinecolor="#cbd5e1")
-    fig.update_yaxes(gridcolor="#edf2f7", zerolinecolor="#cbd5e1")
+    fig.update_xaxes(gridcolor="#e2e8f0", zerolinecolor="#cbd5e1", tickfont=dict(color=SLATE), title_font=dict(color=NAVY))
+    fig.update_yaxes(gridcolor="#e2e8f0", zerolinecolor="#cbd5e1", tickfont=dict(color=SLATE), title_font=dict(color=NAVY))
     return fig
 
 
@@ -306,11 +504,15 @@ def load_energy_data():
 
 def _render_local_shap(explanation: dict, unit_label: str = ""):
     contrib_df = pd.DataFrame(explanation["top_contributions"]).iloc[::-1]
-    contrib_df["feature"] = contrib_df["feature"].str.replace("num__", "", regex=False).str.replace("cat__", "", regex=False)
+    contrib_df["feature"] = (
+        contrib_df["feature"]
+        .str.replace("num__", "", regex=False)
+        .str.replace("cat__", "", regex=False)
+    )
     contrib_df["impact"] = np.where(contrib_df["shap_value"] >= 0, "Pushes higher", "Pushes lower")
     fig = px.bar(
         contrib_df, x="shap_value", y="feature", color="impact", orientation="h",
-        color_discrete_map={"Pushes higher": BRAND_RED, "Pushes lower": BRAND_PRIMARY},
+        color_discrete_map={"Pushes higher": RED, "Pushes lower": PRIMARY},
         title="Why did the model predict this?",
         labels={"shap_value": f"Impact {unit_label}".strip(), "feature": ""},
     )
@@ -327,8 +529,8 @@ def render_home(metrics, audit):
         <div class="se-hero">
           <h1>⚡ Smart Energy Analytics</h1>
           <p>
-            Predict hourly electricity usage, spot peak-demand hours early, and group similar
-            buildings in seconds — no coding needed.
+            Predict hourly electricity consumption, detect peak-demand hours early, and group
+            similar buildings in seconds — designed for clarity and zero coding required.
           </p>
         </div>
         """,
@@ -343,50 +545,47 @@ def render_home(metrics, audit):
 
         c1, c2, c3, c4 = st.columns(4)
         with c1:
-            kpi_card("Cleaned Readings", f"{audit['rows_after']:,}", f"{audit['building_profiles_count']} buildings analyzed", BRAND_PRIMARY)
+            kpi_card("Cleaned Readings", f"{audit['rows_after']:,}", f"{audit['building_profiles_count']} buildings analyzed", PRIMARY)
         with c2:
-            kpi_card("Best Forecast Error", f"{reg_df.loc[best_r, 'RMSE']:.1f} kWh", f"{best_r.replace('_',' ').title()} (R² {reg_df.loc[best_r, 'R2']:.3f})", BRAND_GREEN)
+            kpi_card("Best Forecast Error", f"{reg_df.loc[best_r, 'RMSE']:.1f} kWh", f"{best_r.replace('_',' ').title()} (R² {reg_df.loc[best_r, 'R2']:.3f})", GREEN)
         with c3:
-            kpi_card("Best Peak Detector", f"{clf_df.loc[best_c, 'ROC_AUC']:.3f} AUC", f"F1 {clf_df.loc[best_c, 'F1']:.3f} @ 0.50", BRAND_TEAL)
+            kpi_card("Best Peak Detector", f"{clf_df.loc[best_c, 'ROC_AUC']:.3f} AUC", f"F1 {clf_df.loc[best_c, 'F1']:.3f} @ 0.50", TEAL)
         with c4:
-            kpi_card("Peak Cutoff", f"{metrics['peak_threshold_train_q75']:.1f} kWh", "Learned on dev data only", BRAND_AMBER)
+            kpi_card("Peak Cutoff", f"{metrics['peak_threshold_train_q75']:.1f} kWh", "Learned on dev data only", AMBER)
 
-    st.markdown("### How to use this app (in 3 quick steps)")
+    st.markdown("### How to use this app in 3 simple steps")
     g1, g2, g3 = st.columns(3)
     with g1:
-        st.markdown('<div class="se-step"><b>1. ⚡ Predict Energy</b><br>Click a ready scenario (or enter 5 fields) to get <b>kWh usage + Peak Risk</b> in one click.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="se-step"><b>1. Predict Energy</b><br>Pick a ready preset or enter 5 details to get <b>kWh usage + Peak Alert</b> in one click.</div>', unsafe_allow_html=True)
     with g2:
-        st.markdown('<div class="se-step"><b>2. 📁 Batch CSV Upload</b><br>Upload any CSV (even messy ones!) and download all predictions back as a CSV.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="se-step"><b>2. Batch CSV Upload</b><br>Upload any CSV (even messy files) and download scored predictions instantly.</div>', unsafe_allow_html=True)
     with g3:
-        st.markdown('<div class="se-step"><b>3. 📊 Insights & 🧪 Lab</b><br>Explore building patterns, clusters, E01–E09 experiments, SHAP, robustness, and threshold tuning.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="se-step"><b>3. Insights & Lab</b><br>Explore building clusters, E01–E09 experiments, SHAP, robustness, and threshold tuning.</div>', unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
-# Page 2: Unified Single Prediction (Regression + Classification + Explain)
+# Page 2: Unified Single Prediction (+ Smooth vs Tree Size Sensitivity Curve)
 # ---------------------------------------------------------------------------
 
 def render_predict(metrics, bonus_summary):
     peak_thr = float(metrics["peak_threshold_train_q75"]) if metrics else 134.06
     page_header(
         "⚡ Predict Building Energy",
-        "Pick a ready example or type 5 simple details — get both electricity usage (kWh) and peak-hour risk at once.",
+        "Pick a preset example or enter 5 simple details to get both electricity usage (kWh) and peak-hour risk at once.",
     )
 
-    # Initialize session defaults from Campus Building preset
     if "pred_vals" not in st.session_state:
-        st.session_state["pred_vals"] = dict(SCENARIO_PRESETS["🏫 Campus Building"])
+        st.session_state["pred_vals"] = dict(SCENARIO_PRESETS["Campus Building"])
 
-    # 1-click preset buttons
     st.caption("Quick examples (click to fill automatically):")
     pcols = st.columns(len(SCENARIO_PRESETS))
     for col, (label, preset) in zip(pcols, SCENARIO_PRESETS.items()):
-        if col.button(label, width="stretch"):
+        if col.button(label, key=f"preset_{label}", width="stretch"):
             st.session_state["pred_vals"] = dict(preset)
             st.rerun()
 
     v = st.session_state["pred_vals"]
 
-    # Simple form: only 5 everyday fields visible; technical weather tucked into expander
     with st.form("unified_predict_form"):
         c1, c2, c3 = st.columns(3)
         primary_use = c1.selectbox(
@@ -419,12 +618,12 @@ def render_predict(metrics, bonus_summary):
                 default_thr = float(bonus_summary["dynamic_threshold"][clf_key_preview]["selected_threshold_dev_val"])
             threshold = m3.slider("Alert Sensitivity (Threshold)", 0.10, 0.90, default_thr, 0.05)
 
-        submitted = st.form_submit_button("⚡ Get Prediction Now")
+        submitted = st.form_submit_button("Get Prediction Now")
 
     if not submitted:
         return
 
-    raw_row = pd.DataFrame([{
+    base_input = {
         "site_id": site_id,
         "primary_use": primary_use,
         "square_feet": square_feet,
@@ -435,7 +634,8 @@ def render_predict(metrics, bonus_summary):
         "hour": hour,
         "day_of_week": DAY_NAMES.index(day_name),
         "month": MONTH_NAMES.index(month_name) + 1,
-    }])
+    }
+    raw_row = pd.DataFrame([base_input])
 
     reg_key, clf_key = REG_MODELS[reg_label], CLF_MODELS[clf_label]
     reg_model, clf_model = load_model(reg_key), load_model(clf_key)
@@ -448,10 +648,9 @@ def render_predict(metrics, bonus_summary):
         pred_kwh = max(0.0, float(reg_model.predict(X_in)[0]))
         prob = float(clf_model.predict_proba(X_in)[0, 1])
     except Exception:
-        st.error("Prediction failed due to an unexpected input value. Please double-check your entries.")
+        st.error("Prediction failed due to an unexpected input value. Please review your entries.")
         return
 
-    # Side-by-side clear answer banners
     is_peak = prob >= threshold
     r_col, p_col = st.columns(2)
     with r_col:
@@ -460,13 +659,13 @@ def render_predict(metrics, bonus_summary):
             f'<div class="se-result-banner {cls_r}">'
             f'<div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;">Predicted Electricity Usage</div>'
             f'<div style="font-size:2.2rem;font-weight:800;margin:0.15rem 0;">{pred_kwh:,.1f} kWh</div>'
-            f'<div style="font-size:0.88rem;">Model: {reg_label} · Peak cutoff: {peak_thr:.1f} kWh</div>'
+            f'<div style="font-size:0.88rem;">Model: <b>{reg_label}</b> · Peak cutoff: {peak_thr:.1f} kWh</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
     with p_col:
         cls_p = "se-result-peak" if is_peak else "se-result-normal"
-        title_p = "⚠ High Demand (Peak Alert)" if is_peak else "✓ Normal Demand"
+        title_p = "High Demand (Peak Alert)" if is_peak else "Normal Demand"
         st.markdown(
             f'<div class="se-result-banner {cls_p}">'
             f'<div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;">Peak-Hour Status</div>'
@@ -477,7 +676,31 @@ def render_predict(metrics, bonus_summary):
         )
     st.progress(min(max(prob, 0.0), 1.0), text=f"Peak Risk Meter: {prob:.1%}")
 
-    # Optional model explanation (SHAP) tucked cleanly in an expander
+    # Transparent floor-area sensitivity view (explains tree steps vs smooth linear trend)
+    with st.expander("How does floor area affect this forecast? (Tree Steps vs. Smooth Trend)"):
+        lin_model = load_model("linear_regression")
+        if lin_model is not None:
+            sizes = [10000, 25000, 40000, 60000, 75000, 100000, 150000, 200000, 300000, 400000]
+            sweep_df = pd.DataFrame([{**base_input, "square_feet": float(s)} for s in sizes])
+            Xs, _ = prepare_inference_df(sweep_df)
+            plot_df = pd.DataFrame({
+                "Floor Area (sq ft)": sizes,
+                reg_label: np.clip(reg_model.predict(Xs), 0, None).round(1),
+                "Linear Trend (Smooth)": np.clip(lin_model.predict(Xs), 0, None).round(1),
+            }).melt(id_vars="Floor Area (sq ft)", var_name="Model", value_name="Predicted kWh")
+            fig_sw = px.line(
+                plot_df, x="Floor Area (sq ft)", y="Predicted kWh", color="Model", markers=True,
+                color_discrete_sequence=[PRIMARY, TEAL],
+                title="Forecast Across Floor Areas (Same Building Type & Weather)",
+            )
+            st.plotly_chart(style_fig(fig_sw, 310), width="stretch")
+        st.caption(
+            "Note: Tree models (XGBoost / Decision Tree / AdaBoost) step up or down locally because training buildings "
+            "of similar size have different real-world efficiencies (e.g., an older quiet 83k sq ft building vs. a dense "
+            "65k sq ft building). Linear Regression always follows the smooth overall upward trend. "
+            "Retraining XGBoost with `python -m src.train --monotone` enforces strict upward monotonicity on floor area."
+        )
+
     if reg_key == "xgboost_reg":
         with st.expander("See why the model gave this estimate (SHAP explanation)"):
             try:
@@ -487,7 +710,6 @@ def render_predict(metrics, bonus_summary):
             except Exception:
                 st.info("Explanation unavailable for this input.")
 
-    # Quick all-4-models comparison for the exact same building
     with st.expander("Compare all 4 regression models on this building"):
         cmp_rows = []
         for lbl, key in REG_MODELS.items():
@@ -512,17 +734,17 @@ def render_predict(metrics, bonus_summary):
 def render_batch():
     page_header(
         "📁 Batch CSV Upload",
-        "Score many buildings at once in 3 easy steps. Messy files (reordered columns, blanks, unknown types, bad text) are cleaned automatically.",
+        "Score many buildings at once in 3 easy steps. Messy CSVs (reordered columns, blanks, unknown types, bad text) are cleaned automatically.",
     )
 
-    st.markdown("#### Step 1 — Try a ready sample (or prepare your own CSV)")
-    s1, s2, _ = st.columns([1.1, 1.4, 2])
+    st.markdown("#### Step 1 — Download a ready sample (or use your own CSV)")
+    s1, s2, _ = st.columns([1.15, 1.4, 2])
     sample_valid = SAMPLES_DIR / "valid_sample.csv"
     sample_messy = SAMPLES_DIR / "reordered_missing_unknown_invalid.csv"
     if sample_valid.exists():
-        s1.download_button("⬇ Clean Sample CSV", sample_valid.read_bytes(), "valid_sample.csv", "text/csv", width="stretch")
+        s1.download_button("Download Clean Sample", sample_valid.read_bytes(), "valid_sample.csv", "text/csv", width="stretch")
     if sample_messy.exists():
-        s2.download_button("⬇ Messy Stress-Test CSV", sample_messy.read_bytes(), "reordered_missing_unknown_invalid.csv", "text/csv", width="stretch")
+        s2.download_button("Download Stress-Test CSV", sample_messy.read_bytes(), "reordered_missing_unknown_invalid.csv", "text/csv", width="stretch")
 
     st.markdown("#### Step 2 — Upload your CSV file")
     with st.expander("Settings (optional — defaults to best XGBoost models & 0.50 threshold)"):
@@ -533,7 +755,7 @@ def render_batch():
 
     uploaded = st.file_uploader("Drop a CSV file here", type=["csv"], label_visibility="collapsed")
     if uploaded is None:
-        st.info("Don't upload the raw Kaggle `train.csv` (679 MB). Upload a small CSV with columns like `site_id`, `primary_use`, `square_feet`, `air_temperature`, `hour`, `day_of_week`, `month` (or `timestamp`).")
+        st.info("Don't upload the raw Kaggle `train.csv` (679 MB). Upload a small CSV containing columns like `site_id`, `primary_use`, `square_feet`, `air_temperature`, `hour`, `day_of_week`, `month` (or `timestamp`).")
         return
 
     try:
@@ -559,27 +781,27 @@ def render_batch():
         out_df["peak_probability"] = np.round(clf_model.predict_proba(X_batch)[:, 1], 4)
         out_df["peak_alert"] = np.where(out_df["peak_probability"] >= threshold, "Peak", "Normal")
     except Exception:
-        st.error("Batch prediction failed. Please check that the file is a valid CSV table.")
+        st.error("Batch prediction failed. Please verify the CSV structure.")
         return
 
     st.markdown("#### Step 3 — Review & download results")
     n_peaks = int((out_df["peak_alert"] == "Peak").sum())
     r1, r2, r3, r4 = st.columns(4)
     with r1:
-        kpi_card("Rows Scored", f"{report['rows']:,}", "Completed cleanly", BRAND_GREEN)
+        kpi_card("Rows Scored", f"{report['rows']:,}", "Completed cleanly", GREEN)
     with r2:
-        kpi_card("Peak Alerts Found", f"{n_peaks:,}", f"{n_peaks/max(len(out_df),1):.0%} of rows", BRAND_AMBER)
+        kpi_card("Peak Alerts Found", f"{n_peaks:,}", f"{n_peaks/max(len(out_df),1):.0%} of rows", AMBER)
     with r3:
-        kpi_card("Issues Auto-Fixed", str(report["invalid_numeric_coerced"] + len(report["missing_columns_added"])), f"{report['invalid_numeric_coerced']} bad nums · {len(report['missing_columns_added'])} missing cols", BRAND_PRIMARY)
+        kpi_card("Issues Auto-Fixed", str(report["invalid_numeric_coerced"] + len(report["missing_columns_added"])), f"{report['invalid_numeric_coerced']} bad nums · {len(report['missing_columns_added'])} missing cols", PRIMARY)
     with r4:
-        kpi_card("Avg Forecast", f"{out_df['predicted_kwh'].mean():,.1f} kWh", "Across uploaded rows", BRAND_TEAL)
+        kpi_card("Avg Forecast", f"{out_df['predicted_kwh'].mean():,.1f} kWh", "Across uploaded rows", TEAL)
 
     only_peaks = st.checkbox("Show Peak Alerts only")
     view_df = out_df[out_df["peak_alert"] == "Peak"] if only_peaks else out_df
     st.dataframe(view_df.head(100), width="stretch")
 
     st.download_button(
-        label="⬇ Download Predictions CSV",
+        label="Download Predictions CSV",
         data=out_df.to_csv(index=False).encode("utf-8"),
         file_name="smart_energy_predictions.csv",
         mime="text/csv",
@@ -587,13 +809,13 @@ def render_batch():
 
 
 # ---------------------------------------------------------------------------
-# Page 4: Insights & Building Clusters (Combined & Filtered)
+# Page 4: Insights & Clusters
 # ---------------------------------------------------------------------------
 
 def render_insights_and_clusters(metrics, audit):
     page_header(
         "📊 Insights & Building Groups",
-        "Explore when electricity peaks and see which buildings share similar consumption profiles (zero target labels used).",
+        "Explore when electricity peaks and see which buildings share similar energy profiles (zero target labels used).",
     )
     tab_eda, tab_cl = st.tabs(["Data Insights (EDA)", "Building Groups (Clusters)"])
 
@@ -614,28 +836,28 @@ def render_insights_and_clusters(metrics, audit):
                 fdf = fdf[fdf["primary_use"].astype(str).isin(sel_uses)]
 
             if fdf.empty:
-                st.warning("No rows match those filters. Reset filters to see data.")
+                st.warning("No rows match those filters. Please widen your selection.")
             else:
                 c1, c2, c3, c4 = st.columns(4)
                 with c1:
-                    kpi_card("Matching Rows", f"{len(fdf):,}", f"{fdf['building_id'].nunique()} buildings", BRAND_PRIMARY)
+                    kpi_card("Matching Rows", f"{len(fdf):,}", f"{fdf['building_id'].nunique()} buildings", PRIMARY)
                 with c2:
-                    kpi_card("Average Load", f"{fdf['meter_reading'].mean():.1f} kWh", "Filtered view", BRAND_TEAL)
+                    kpi_card("Average Load", f"{fdf['meter_reading'].mean():.1f} kWh", "Filtered view", TEAL)
                 with c3:
                     kpi_card("Median Load", f"{fdf['meter_reading'].median():.1f} kWh", "Typical hour", "#6366f1")
                 with c4:
-                    kpi_card("Max Load", f"{fdf['meter_reading'].max():,.0f} kWh", "Highest reading", BRAND_AMBER)
+                    kpi_card("Max Load", f"{fdf['meter_reading'].max():,.0f} kWh", "Highest reading", AMBER)
 
                 col1, col2 = st.columns(2)
                 hourly = fdf.groupby("hour", as_index=False)["meter_reading"].mean()
-                col1.plotly_chart(style_fig(px.line(hourly, x="hour", y="meter_reading", markers=True, color_discrete_sequence=[BRAND_PRIMARY], title="Average Load by Hour (kWh)"), 320), width="stretch")
+                col1.plotly_chart(style_fig(px.line(hourly, x="hour", y="meter_reading", markers=True, color_discrete_sequence=[PRIMARY], title="Average Load by Hour (kWh)"), 320), width="stretch")
                 monthly = fdf.groupby("month", as_index=False)["meter_reading"].sum()
-                col2.plotly_chart(style_fig(px.area(monthly, x="month", y="meter_reading", color_discrete_sequence=[BRAND_TEAL], title="Total Usage by Month (kWh)"), 320), width="stretch")
+                col2.plotly_chart(style_fig(px.area(monthly, x="month", y="meter_reading", color_discrete_sequence=[TEAL], title="Total Usage by Month (kWh)"), 320), width="stretch")
 
                 col3, col4 = st.columns(2)
-                col3.plotly_chart(style_fig(px.histogram(fdf, x="meter_reading", nbins=50, color_discrete_sequence=[BRAND_PRIMARY], title="Usage Distribution (kWh)"), 320), width="stretch")
+                col3.plotly_chart(style_fig(px.histogram(fdf, x="meter_reading", nbins=50, color_discrete_sequence=[PRIMARY], title="Usage Distribution (kWh)"), 320), width="stretch")
                 by_use = fdf.groupby("primary_use", as_index=False)["meter_reading"].mean().sort_values("meter_reading", ascending=True)
-                col4.plotly_chart(style_fig(px.bar(by_use, x="meter_reading", y="primary_use", orientation="h", color_discrete_sequence=[BRAND_TEAL], title="Average Load by Building Type"), 320), width="stretch")
+                col4.plotly_chart(style_fig(px.bar(by_use, x="meter_reading", y="primary_use", orientation="h", color_discrete_sequence=[TEAL], title="Average Load by Building Type"), 320), width="stretch")
 
                 with st.expander("Cleaning Audit & Correlation Matrix"):
                     corr_cols = [c for c in ["meter_reading", "square_feet", "building_age", "air_temperature", "dew_temperature", "hour", "is_business_hour"] if c in fdf.columns]
@@ -649,12 +871,10 @@ def render_insights_and_clusters(metrics, audit):
             st.info("Cluster assignments (`building_clusters.csv`) not found. Run `python -m src.train`.")
             return
 
-        # Optional new building star marker
         new_point = None
-        assigned_cluster = None
         km_model = load_model("kmeans_plus_plus")
 
-        with st.expander("➕ Find which group a NEW building belongs to"):
+        with st.expander("Find which group a NEW building belongs to"):
             if km_model is None:
                 st.info("Saved `kmeans_plus_plus.joblib` not found or incompatible with your scikit-learn version.")
             else:
@@ -676,7 +896,7 @@ def render_insights_and_clusters(metrics, audit):
                     try:
                         assigned_cluster = int(km_model.predict(new_b)[0])
                         new_point = (b_sqft, b_mean, assigned_cluster)
-                        st.success(f"This building belongs to **Group {assigned_cluster}** (marked as ★ on the chart below).")
+                        st.success(f"This building belongs to **Group {assigned_cluster}** (shown as a red ★ on the chart below).")
                     except Exception:
                         st.error("Could not assign group for these inputs.")
 
@@ -695,7 +915,7 @@ def render_insights_and_clusters(metrics, audit):
         if new_point is not None:
             fig.add_trace(go.Scatter(
                 x=[new_point[0]], y=[new_point[1]], mode="markers+text",
-                marker=dict(symbol="star", size=18, color=BRAND_RED, line=dict(color="white", width=1.5)),
+                marker=dict(symbol="star", size=19, color=RED, line=dict(color="white", width=1.5)),
                 text=[f"Your Building (G{new_point[2]})"], textposition="top center", name="Your Building",
             ))
         st.plotly_chart(style_fig(fig, 420), width="stretch")
@@ -714,13 +934,13 @@ def render_insights_and_clusters(metrics, audit):
 
 
 # ---------------------------------------------------------------------------
-# Page 5: Models & Bonus Lab (Full Technical Depth for Defense/Grading)
+# Page 5: Models & Bonus Lab
 # ---------------------------------------------------------------------------
 
 def render_lab(metrics, bonus_summary):
     page_header(
         "🧪 Models & Bonus Lab",
-        "All technical evidence in one place: model benchmarks, E01–E09 experiments, diagnostics, SHAP, robustness, and threshold tuning.",
+        "Complete technical evidence for grading and defense: benchmarks, E01–E09 experiments, diagnostics, SHAP, robustness, and threshold tuning.",
     )
     tab_cmp, tab_exp, tab_diag, tab_shap, tab_rob, tab_thr = st.tabs([
         "Models", "E01–E09", "Diagnostics", "SHAP (Bonus 1)", "Robustness (Bonus 2)", "Threshold (Bonus 3)"
@@ -761,8 +981,7 @@ def render_lab(metrics, bonus_summary):
         avail = [(t, FIGURES_DIR / fn) for t, fn in figs if (FIGURES_DIR / fn).exists()]
         if avail:
             choice = st.selectbox("Pick a diagnostic plot", [t for t, _ in avail])
-            fp = dict(avail)[choice]
-            st.image(str(fp), width="stretch")
+            st.image(str(dict(avail)[choice]), width="stretch")
         else:
             st.info("Run Notebook 02 to generate diagnostic plots under `models/figures/`.")
 
@@ -774,7 +993,7 @@ def render_lab(metrics, bonus_summary):
         else:
             top_n = st.slider("Top features", 5, 20, 10)
             c1, c2 = st.columns(2)
-            for col, task, color in [(c1, "classification", BRAND_PRIMARY), (c2, "regression", BRAND_TEAL)]:
+            for col, task, color in [(c1, "classification", PRIMARY), (c2, "regression", TEAL)]:
                 sub = shap_df[shap_df["task"] == task].head(top_n).iloc[::-1]
                 col.plotly_chart(style_fig(px.bar(sub, x="mean_abs_shap", y="feature", orientation="h", color_discrete_sequence=[color], title=f"XGBoost {task.title()} SHAP"), 350), width="stretch")
             task_sel = st.radio("Example task:", ["classification", "regression"], horizontal=True)
@@ -798,7 +1017,7 @@ def render_lab(metrics, bonus_summary):
             for col, cond in zip(cols, ["missing_values", "gaussian_noise", "extreme_outliers"]):
                 sub = rob_df[(rob_df["task"] == task) & (rob_df["condition"].isin(["clean_baseline", cond]))].copy()
                 sub["level"] = np.where(sub["condition"] == "clean_baseline", "clean", sub["severity"])
-                col.plotly_chart(style_fig(px.line(sub, x="level", y="primary_value", color="model", markers=True, color_discrete_sequence=[BRAND_PRIMARY, BRAND_AMBER], title=cond.replace("_", " ").title(), labels={"level": "Severity", "primary_value": ylabel}), 300), width="stretch")
+                col.plotly_chart(style_fig(px.line(sub, x="level", y="primary_value", color="model", markers=True, color_discrete_sequence=[PRIMARY, AMBER], title=cond.replace("_", " ").title(), labels={"level": "Severity", "primary_value": ylabel}), 300), width="stretch")
             st.dataframe(rob_df[rob_df["task"] == task], width="stretch", hide_index=True)
 
     with tab_thr:
@@ -822,21 +1041,21 @@ def render_lab(metrics, bonus_summary):
             m = classification_metrics(y_true, y_prob, threshold=thr)
             k1, k2, k3, k4 = st.columns(4)
             with k1:
-                kpi_card("Precision", f"{m['Precision']:.3f}", "", BRAND_TEAL)
+                kpi_card("Precision", f"{m['Precision']:.3f}", "", TEAL)
             with k2:
-                kpi_card("Recall", f"{m['Recall']:.3f}", "", BRAND_AMBER)
+                kpi_card("Recall", f"{m['Recall']:.3f}", "", AMBER)
             with k3:
-                kpi_card("F1 Score", f"{m['F1']:.3f}", "", BRAND_GREEN)
+                kpi_card("F1 Score", f"{m['F1']:.3f}", "", GREEN)
             with k4:
-                kpi_card("Specificity", f"{m['Specificity']:.3f}", "", BRAND_PRIMARY)
+                kpi_card("Specificity", f"{m['Specificity']:.3f}", "", PRIMARY)
             tn, fp, fn, tp = confusion_matrix(y_true, (y_prob >= thr).astype(int), labels=[0, 1]).ravel()
-            cm_fig = px.imshow([[tn, fp], [fn, tp]], text_auto=True, x=["Pred Normal", "Pred Peak"], y=["Actual Normal", "Actual Peak"], color_continuous_scale=["#e0f2fe", BRAND_PRIMARY], title=f"Confusion Matrix @ {thr:.2f}")
+            cm_fig = px.imshow([[tn, fp], [fn, tp]], text_auto=True, x=["Pred Normal", "Pred Peak"], y=["Actual Normal", "Actual Peak"], color_continuous_scale=["#e0f2fe", PRIMARY], title=f"Confusion Matrix @ {thr:.2f}")
             cm_fig.update_coloraxes(showscale=False)
             st.plotly_chart(style_fig(cm_fig, 300), width="stretch")
 
 
 # ---------------------------------------------------------------------------
-# Main App Shell (Simple 5-Page Menu)
+# App Shell
 # ---------------------------------------------------------------------------
 
 def main():
@@ -850,18 +1069,18 @@ def main():
     with st.sidebar:
         st.markdown(
             '<div class="se-sidebar-brand">'
-            '<div style="font-size:1.18rem;font-weight:800;">⚡ Smart Energy</div>'
-            '<div style="font-size:0.78rem;opacity:0.8;">Simple Energy Assistant</div></div>',
+            '<div style="font-size:1.18rem;font-weight:800;color:#ffffff;">⚡ Smart Energy</div>'
+            '<div style="font-size:0.78rem;color:#cbd5e1;margin-top:2px;">Simple Energy Assistant</div></div>',
             unsafe_allow_html=True,
         )
         page = st.radio(
             "Menu",
             [
-                "🏠 Home & Overview",
-                "⚡ Predict Energy",
-                "📁 Batch CSV Upload",
-                "📊 Insights & Clusters",
-                "🧪 Models & Bonus Lab",
+                "Home & Overview",
+                "Predict Energy",
+                "Batch CSV Upload",
+                "Insights & Clusters",
+                "Models & Bonus Lab",
             ],
             label_visibility="collapsed",
         )
@@ -869,15 +1088,15 @@ def main():
         n_models = len(list(MODELS_DIR.glob("*.joblib")))
         st.caption(f"Ready: {n_models} trained models loaded (no retraining).")
 
-    if page.startswith("🏠"):
+    if page == "Home & Overview":
         render_home(metrics, audit)
-    elif page.startswith("⚡"):
+    elif page == "Predict Energy":
         render_predict(metrics, bonus_summary)
-    elif page.startswith("📁"):
+    elif page == "Batch CSV Upload":
         render_batch()
-    elif page.startswith("📊"):
+    elif page == "Insights & Clusters":
         render_insights_and_clusters(metrics, audit)
-    elif page.startswith("🧪"):
+    elif page == "Models & Bonus Lab":
         render_lab(metrics, bonus_summary)
 
 

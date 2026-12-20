@@ -14,6 +14,7 @@ Evaluation protocol (leak-free):
 4. Each model is refitted on full development data and evaluated ONCE on the test set.
 """
 
+import argparse
 import json
 import time
 from pathlib import Path
@@ -74,8 +75,21 @@ except ModuleNotFoundError:
     )
 
 
-def get_regression_models() -> dict:
+def get_regression_models(monotone_sqft: bool = False, n_features: int | None = None) -> dict:
     """Return regression model configurations as {name: (scaler_type, estimator)}."""
+    xgb_kwargs = dict(
+        n_estimators=150,
+        max_depth=6,
+        learning_rate=0.1,
+        random_state=RANDOM_SEED,
+        n_jobs=-1,
+    )
+    if monotone_sqft:
+        if n_features is None or n_features < 1:
+            raise ValueError("n_features must be provided when monotone_sqft=True")
+        # Enforce non-decreasing consumption with square_feet (index 0 in transformed matrix)
+        xgb_kwargs["monotone_constraints"] = (1,) + (0,) * (n_features - 1)
+
     return {
         "linear_regression": (
             "standard",
@@ -100,13 +114,7 @@ def get_regression_models() -> dict:
         ),
         "xgboost_reg": (
             "none",
-            XGBRegressor(
-                n_estimators=150,
-                max_depth=6,
-                learning_rate=0.1,
-                random_state=RANDOM_SEED,
-                n_jobs=-1,
-            ),
+            XGBRegressor(**xgb_kwargs),
         ),
     }
 
@@ -304,6 +312,14 @@ def train_clustering_models(
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Train Smart Energy ML models.")
+    parser.add_argument(
+        "--monotone",
+        action="store_true",
+        help="Constrain XGBoost Regressor to be non-decreasing with square_feet.",
+    )
+    args = parser.parse_args()
+
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     df = load_processed_data(DATA_FILE)
     train_df, test_df = time_split(df, train_frac=0.8)
@@ -314,9 +330,14 @@ def main():
 
     print(f"Development rows: {len(X_train):,} | Independent test rows: {len(X_test):,}")
     print(f"High-demand threshold (75th pct on train only): {targets['peak_threshold']:.3f}")
+    n_transformed = None
+    if args.monotone:
+        pre_check = build_preprocessor(NUMERIC_FEATURES, CATEGORICAL_FEATURES, scaler_type="none")
+        n_transformed = int(pre_check.fit_transform(X_train).shape[1])
+        print(f"Monotone constraint enabled: XGBoost Regressor is non-decreasing with square_feet ({n_transformed} features).")
 
     reg_results, _ = train_supervised_group(
-        models=get_regression_models(),
+        models=get_regression_models(monotone_sqft=args.monotone, n_features=n_transformed),
         task="regression",
         X_train=X_train,
         y_train=targets["y_reg_train"],
