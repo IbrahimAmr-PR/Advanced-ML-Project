@@ -15,7 +15,7 @@ Facility managers, university operators, and energy teams need accurate hourly e
 - **Regression:** Predict hourly electricity consumption (`meter_reading`, in **kWh**) before/at the start of the hour using building metadata, weather, and calendar features.
 - **Classification:** Detect high-demand / peak hours (`high_demand`, defined using the **75th percentile learned on training data only**: `141.780 kWh`; `meter_reading` is excluded from model inputs).
 - **Clustering:** Segment buildings into consumption profiles using unsupervised per-building aggregates (**no target labels**; `k` is not forced to equal any class count).
-- **Deployment:** Deliver predictions, batch CSV processing, model comparisons, clustering + new-building assignment, experiments, and bonus features through a local 10-section Streamlit web dashboard.
+- **Deployment:** Deliver predictions, batch CSV processing, model comparisons, clustering + new-building assignment, experiments, and bonus features through a local 5-page Streamlit web dashboard.
 
 ---
 
@@ -69,12 +69,11 @@ Facility managers, university operators, and energy teams need accurate hourly e
 ```text
 smart-energy-ml/
 ├── app/
-│   └── app.py                                    # 10-section interactive Streamlit dashboard
+│   └── app.py                                    # 5-page interactive Streamlit dashboard
 ├── data/
 │   ├── raw/                                      # Kaggle CSVs (gitignored — download separately)
 │   └── processed/                                # energy_sample.csv, building_profiles.csv, prep_audit.json
 ├── docs/
-│   ├── PROJECT_DOCUMENTATION.md                  # Concise Arabic study guide & defense Q&A
 │   ├── TECHNICAL_REPORT.md                       # Full technical report (PDF-ready)
 │   ├── Smart_Energy_Technical_Report.pdf         # Exported PDF technical report
 │   ├── Team_Members.xlsx                         # Clean team roster (#, Student Name, Student ID)
@@ -121,7 +120,7 @@ smart-energy-ml/
 | Linear Regression | 169.29 ± 8.55 | 73.015 | 151.113 | 0.4581 | 0.305 | 0.019 | 5.84 |
 | AdaBoost Regressor | 136.54 ± 9.30 | 98.043 | 139.633 | 0.5373 | 15.017 | 0.155 | 129.47 |
 | Decision Tree Regressor | 79.23 ± 6.84 | 39.337 | 77.191 | 0.8586 | 0.846 | 0.035 | 83.06 |
-| **XGBoost Regressor (monotone `square_feet`)** | **82.20 ± 6.52** | **40.157** | **72.571** | **0.8750** | 0.659 | 0.036 | 701.34 |
+| **XGBoost Regressor (monotone `square_feet`)** | **88.91 ± 9.78** | **39.888** | **73.338** | **0.8724** | 1.847 | 0.054 | 1892.17 |
 
 ### Classification (Threshold = `0.50`)
 | Model | CV ROC-AUC (mean ± std) | Test Acc | Test Prec | Test Rec | Test F1 | Test Spec | Test ROC-AUC | Size (KB) |
@@ -129,7 +128,7 @@ smart-energy-ml/
 | Logistic Regression | 0.8852 ± 0.0101 | 0.8649 | 0.8119 | 0.5007 | 0.6194 | **0.9674** | 0.8946 | 5.85 |
 | AdaBoost Classifier | 0.8977 ± 0.0090 | 0.8670 | 0.7150 | 0.6554 | 0.6839 | 0.9265 | 0.9037 | 62.54 |
 | Decision Tree Classifier | 0.9406 ± 0.0156 | 0.9001 | 0.7901 | 0.7422 | 0.7654 | 0.9445 | 0.9458 | 23.58 |
-| **XGBoost Classifier (monotone `square_feet`)** | **0.9454 ± 0.0107** | **0.9142** | **0.8516** | **0.7378** | **0.7906** | 0.9638 | **0.9550** | 495.47 |
+| **XGBoost Classifier (monotone `square_feet`)** | **0.9382 ± 0.0140** | **0.9104** | **0.8384** | **0.7332** | **0.7823** | 0.9603 | **0.9509** | 1351.66 |
 
 ### Clustering (`565` Buildings, No Target Labels, `k = 4`)
 | Method | Silhouette | Davies–Bouldin | Calinski–Harabasz | Iterations | Size (KB) |
@@ -157,7 +156,7 @@ Full results live in `models/experiments_e01_e09.csv` and `notebooks/02_modeling
 ## 7. Three Bonus Challenges (`src/bonus.py`)
 1. **Explainable AI — SHAP:** Global (`n=500`) and local high/low explanations for XGBoost Classification & Regression (top driver: `num__square_feet`), using `shap.TreeExplainer` when installed or XGBoost's native exact TreeSHAP (`pred_contribs=True`).
 2. **Robustness Testing:** Clean vs. corrupted test evaluation under missing values (`10%–40%`), Gaussian noise (`0.25×–1.0× std`), and extreme additive outliers (`+3/+5/+10 std`).
-3. **Dynamic Decision Threshold:** Evaluated `0.10–0.90` and selected optimal F1 on **dev-validation only** (`0.40` for **both** models: XGBoost Test Recall `0.7378 → 0.7939`, F1 `0.7906 → 0.7910`; Logistic Regression Test Recall `0.5007 → 0.6047`, F1 `0.6194 → 0.6753`).
+3. **Dynamic Decision Threshold:** Evaluated `0.10–0.90` and selected optimal F1 on **dev-validation only** (`0.45` for XGBoost: Test Recall `0.7332 → 0.7595`, F1 `0.7823 → 0.7854`; `0.40` for Logistic Regression: Test Recall `0.5007 → 0.6047`, F1 `0.6194 → 0.6753`).
 
 ---
 
@@ -170,7 +169,8 @@ pip install -r requirements.txt
 #    train.csv, building_metadata.csv, weather_train.csv
 
 # 3. Run pipeline (already executed; rerun only to regenerate artifacts)
-#    monotone constraints on square_feet are enabled by default for XGBoost Regressor & Classifier
+#    Tuned monotone XGBoost defaults: n_estimators=600, max_depth=6, lr=0.05, min_child_weight=45, reg_lambda=15, subsample=0.75, colsample_bynode=0.35, max_bin=512
+#    (monotone constraints on square_feet are enabled by default for XGBoost Regressor & Classifier)
 python -m src.data_prep
 python -m src.train
 python -m src.experiments
@@ -179,7 +179,7 @@ python -m src.bonus
 # 4. Run automated tests (verifies feature engineering, messy sample CSVs, leakage guards & artifacts)
 python -m unittest discover -s tests -v
 
-# 5. Launch Streamlit dashboard (10 sections + live cluster assignment + diagnostic figures)
+# 5. Launch Streamlit dashboard (5 pages + live cluster assignment + diagnostic figures)
 streamlit run app/app.py
 ```
 

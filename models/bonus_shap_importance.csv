@@ -1,71 +1,71 @@
 task,method,feature,mean_abs_shap
-classification,xgboost.pred_contribs,num__square_feet,2.09088
-classification,xgboost.pred_contribs,num__building_age,0.62694
-classification,xgboost.pred_contribs,cat__primary_use_Education,0.2283
-classification,xgboost.pred_contribs,cat__primary_use_Parking,0.21458
-classification,xgboost.pred_contribs,cat__primary_use_Lodging/residential,0.18088
-classification,xgboost.pred_contribs,num__is_business_hour,0.16657
-classification,xgboost.pred_contribs,cat__primary_use_Entertainment/public assembly,0.1412
-classification,xgboost.pred_contribs,cat__site_id_1,0.13058
-classification,xgboost.pred_contribs,num__air_temperature,0.11756
-classification,xgboost.pred_contribs,cat__site_id_3,0.10402
-classification,xgboost.pred_contribs,num__dew_temperature,0.10235
-classification,xgboost.pred_contribs,num__hour_cos,0.0956
-classification,xgboost.pred_contribs,num__hour,0.0931
-classification,xgboost.pred_contribs,num__month,0.07693
-classification,xgboost.pred_contribs,cat__site_id_2,0.07248
-classification,xgboost.pred_contribs,num__day_of_week,0.06437
-classification,xgboost.pred_contribs,cat__primary_use_Office,0.0527
-classification,xgboost.pred_contribs,cat__primary_use_Public services,0.04714
-classification,xgboost.pred_contribs,num__month_cos,0.03215
-classification,xgboost.pred_contribs,cat__site_id_0,0.02444
-classification,xgboost.pred_contribs,num__sea_level_pressure,0.02384
-classification,xgboost.pred_contribs,num__is_weekend,0.01976
-classification,xgboost.pred_contribs,cat__primary_use_Other,0.01891
-classification,xgboost.pred_contribs,cat__primary_use_Retail,0.01253
-classification,xgboost.pred_contribs,num__hour_sin,0.0105
-classification,xgboost.pred_contribs,num__wind_speed,0.00794
-classification,xgboost.pred_contribs,num__wind_direction,0.00557
-classification,xgboost.pred_contribs,num__month_sin,0.00486
-classification,xgboost.pred_contribs,cat__primary_use_Warehouse/storage,0.0044
-classification,xgboost.pred_contribs,num__cloud_coverage,0.00386
-classification,xgboost.pred_contribs,cat__primary_use_Healthcare,0.00298
-classification,xgboost.pred_contribs,cat__primary_use_Utility,0.00104
-classification,xgboost.pred_contribs,cat__primary_use_Food sales and service,0.00083
-classification,xgboost.pred_contribs,cat__primary_use_Religious worship,0.00049
-classification,xgboost.pred_contribs,num__precip_depth_1_hr,0.00022
-regression,xgboost.pred_contribs,num__square_feet,114.52453
-regression,xgboost.pred_contribs,num__building_age,27.23161
-regression,xgboost.pred_contribs,cat__primary_use_Education,13.8843
-regression,xgboost.pred_contribs,cat__primary_use_Parking,12.16358
-regression,xgboost.pred_contribs,num__is_business_hour,9.69216
-regression,xgboost.pred_contribs,cat__site_id_3,6.69043
-regression,xgboost.pred_contribs,cat__site_id_1,5.82472
-regression,xgboost.pred_contribs,cat__primary_use_Office,5.20858
-regression,xgboost.pred_contribs,num__air_temperature,5.19369
-regression,xgboost.pred_contribs,num__hour_cos,3.94589
-regression,xgboost.pred_contribs,cat__site_id_2,3.90816
-regression,xgboost.pred_contribs,cat__primary_use_Lodging/residential,3.88075
-regression,xgboost.pred_contribs,num__dew_temperature,3.61506
-regression,xgboost.pred_contribs,num__month,3.37275
-regression,xgboost.pred_contribs,num__hour,3.10819
-regression,xgboost.pred_contribs,num__day_of_week,2.32797
-regression,xgboost.pred_contribs,cat__primary_use_Healthcare,2.08319
-regression,xgboost.pred_contribs,cat__primary_use_Utility,2.05123
-regression,xgboost.pred_contribs,cat__site_id_0,1.99396
-regression,xgboost.pred_contribs,cat__primary_use_Entertainment/public assembly,1.16046
-regression,xgboost.pred_contribs,cat__primary_use_Other,0.94326
-regression,xgboost.pred_contribs,cat__primary_use_Public services,0.85395
-regression,xgboost.pred_contribs,num__sea_level_pressure,0.72421
-regression,xgboost.pred_contribs,num__hour_sin,0.62067
-regression,xgboost.pred_contribs,cat__primary_use_Retail,0.524
-regression,xgboost.pred_contribs,num__is_weekend,0.324
-regression,xgboost.pred_contribs,num__month_sin,0.3156
-regression,xgboost.pred_contribs,num__wind_speed,0.26857
-regression,xgboost.pred_contribs,num__month_cos,0.24556
-regression,xgboost.pred_contribs,num__wind_direction,0.19227
-regression,xgboost.pred_contribs,cat__primary_use_Warehouse/storage,0.10943
-regression,xgboost.pred_contribs,num__cloud_coverage,0.09857
-regression,xgboost.pred_contribs,cat__primary_use_Food sales and service,0.0904
-regression,xgboost.pred_contribs,num__precip_depth_1_hr,0.03844
-regression,xgboost.pred_contribs,cat__primary_use_Religious worship,0.01072
+classification,xgboost.pred_contribs,num__square_feet,2.10083
+classification,xgboost.pred_contribs,num__building_age,0.60684
+classification,xgboost.pred_contribs,cat__primary_use_Education,0.29279
+classification,xgboost.pred_contribs,cat__primary_use_Lodging/residential,0.20597
+classification,xgboost.pred_contribs,cat__primary_use_Parking,0.17362
+classification,xgboost.pred_contribs,num__is_business_hour,0.1598
+classification,xgboost.pred_contribs,cat__primary_use_Entertainment/public assembly,0.14464
+classification,xgboost.pred_contribs,num__air_temperature,0.14079
+classification,xgboost.pred_contribs,cat__site_id_1,0.13914
+classification,xgboost.pred_contribs,cat__site_id_3,0.11302
+classification,xgboost.pred_contribs,num__hour_cos,0.10529
+classification,xgboost.pred_contribs,num__month,0.10297
+classification,xgboost.pred_contribs,num__dew_temperature,0.09024
+classification,xgboost.pred_contribs,num__hour,0.07646
+classification,xgboost.pred_contribs,num__day_of_week,0.07497
+classification,xgboost.pred_contribs,cat__primary_use_Office,0.06942
+classification,xgboost.pred_contribs,cat__site_id_2,0.06817
+classification,xgboost.pred_contribs,cat__site_id_0,0.05739
+classification,xgboost.pred_contribs,num__sea_level_pressure,0.04107
+classification,xgboost.pred_contribs,num__month_cos,0.04065
+classification,xgboost.pred_contribs,cat__primary_use_Public services,0.02923
+classification,xgboost.pred_contribs,num__wind_direction,0.02907
+classification,xgboost.pred_contribs,num__hour_sin,0.02524
+classification,xgboost.pred_contribs,num__wind_speed,0.02261
+classification,xgboost.pred_contribs,cat__primary_use_Other,0.02061
+classification,xgboost.pred_contribs,num__is_weekend,0.01703
+classification,xgboost.pred_contribs,num__cloud_coverage,0.01603
+classification,xgboost.pred_contribs,num__month_sin,0.01448
+classification,xgboost.pred_contribs,cat__primary_use_Retail,0.00991
+classification,xgboost.pred_contribs,num__precip_depth_1_hr,0.00322
+classification,xgboost.pred_contribs,cat__primary_use_Warehouse/storage,0.00054
+classification,xgboost.pred_contribs,cat__primary_use_Healthcare,0.00022
+classification,xgboost.pred_contribs,cat__primary_use_Food sales and service,0.0
+classification,xgboost.pred_contribs,cat__primary_use_Religious worship,0.0
+classification,xgboost.pred_contribs,cat__primary_use_Utility,0.0
+regression,xgboost.pred_contribs,num__square_feet,115.60894
+regression,xgboost.pred_contribs,num__building_age,27.04806
+regression,xgboost.pred_contribs,cat__primary_use_Education,17.32118
+regression,xgboost.pred_contribs,cat__primary_use_Parking,11.66713
+regression,xgboost.pred_contribs,num__is_business_hour,8.85288
+regression,xgboost.pred_contribs,cat__site_id_1,7.60025
+regression,xgboost.pred_contribs,num__air_temperature,6.6483
+regression,xgboost.pred_contribs,cat__primary_use_Office,5.34537
+regression,xgboost.pred_contribs,cat__site_id_3,5.32277
+regression,xgboost.pred_contribs,cat__primary_use_Lodging/residential,4.99548
+regression,xgboost.pred_contribs,num__hour_cos,4.83678
+regression,xgboost.pred_contribs,cat__site_id_2,4.08166
+regression,xgboost.pred_contribs,num__dew_temperature,3.93509
+regression,xgboost.pred_contribs,num__month,3.61124
+regression,xgboost.pred_contribs,cat__primary_use_Healthcare,3.30085
+regression,xgboost.pred_contribs,num__hour,2.88159
+regression,xgboost.pred_contribs,cat__site_id_0,2.87269
+regression,xgboost.pred_contribs,num__day_of_week,2.84714
+regression,xgboost.pred_contribs,cat__primary_use_Entertainment/public assembly,2.18029
+regression,xgboost.pred_contribs,cat__primary_use_Utility,1.91342
+regression,xgboost.pred_contribs,cat__primary_use_Public services,1.68741
+regression,xgboost.pred_contribs,num__sea_level_pressure,1.51727
+regression,xgboost.pred_contribs,cat__primary_use_Other,1.05053
+regression,xgboost.pred_contribs,num__hour_sin,0.96854
+regression,xgboost.pred_contribs,num__month_cos,0.8675
+regression,xgboost.pred_contribs,num__month_sin,0.66009
+regression,xgboost.pred_contribs,num__is_weekend,0.52979
+regression,xgboost.pred_contribs,num__wind_direction,0.51812
+regression,xgboost.pred_contribs,num__wind_speed,0.4865
+regression,xgboost.pred_contribs,num__cloud_coverage,0.4579
+regression,xgboost.pred_contribs,cat__primary_use_Retail,0.4429
+regression,xgboost.pred_contribs,cat__primary_use_Warehouse/storage,0.17322
+regression,xgboost.pred_contribs,cat__primary_use_Food sales and service,0.09862
+regression,xgboost.pred_contribs,num__precip_depth_1_hr,0.07687
+regression,xgboost.pred_contribs,cat__primary_use_Religious worship,0.01789

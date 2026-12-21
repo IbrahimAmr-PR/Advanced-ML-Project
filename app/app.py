@@ -111,12 +111,12 @@ SCENARIO_PRESETS = {
     "Campus Building": {
         "site_id": "0", "primary_use": "Education", "square_feet": 75000.0,
         "air_temperature": 24.0, "hour": 11, "day": "Wednesday", "month": "October",
-        "building_age": 25.0, "dew_temperature": 15.0, "wind_speed": 2.5,
+        "building_age": 40.0, "dew_temperature": 15.0, "wind_speed": 2.5,
     },
     "Peak Summer Office": {
         "site_id": "2", "primary_use": "Office", "square_feet": 180000.0,
         "air_temperature": 33.0, "hour": 14, "day": "Tuesday", "month": "August",
-        "building_age": 12.0, "dew_temperature": 21.0, "wind_speed": 2.0,
+        "building_age": 40.0, "dew_temperature": 21.0, "wind_speed": 2.0,
     },
     "Quiet Winter Night": {
         "site_id": "3", "primary_use": "Public services", "square_feet": 22000.0,
@@ -584,7 +584,7 @@ def render_home(metrics, audit):
 # ---------------------------------------------------------------------------
 
 def render_predict(metrics, bonus_summary):
-    peak_thr = float(metrics["peak_threshold_train_q75"]) if metrics else 134.06
+    peak_thr = float(metrics["peak_threshold_train_q75"]) if metrics else 141.78
     page_header(
         "⚡ Predict Building Energy",
         "Pick a preset example or enter 5 simple details to get both electricity usage (kWh) and peak-hour risk at once.",
@@ -689,11 +689,9 @@ def render_predict(metrics, bonus_summary):
 
     reg_above = pred_kwh >= peak_thr
     if reg_above != is_peak:
-        st.info(
-            f"Note: The regression model predicts **{pred_kwh:,.1f} kWh** (vs. {peak_thr:.1f} kWh cutoff) "
-            f"while the separate classification model estimates **{prob:.1%}** peak probability "
-            f"(alert threshold: {threshold:.0%}). If you haven't re-run `python -m src.train --monotone` "
-            "after the latest update, run it once to align both XGBoost models monotonically with floor area."
+        st.caption(
+            f"Note: Regression estimates expected hourly usage ({pred_kwh:,.1f} kWh vs. {peak_thr:.1f} kWh cutoff), "
+            f"while the separate classification model estimates peak probability ({prob:.1%} vs. {threshold:.0%} alert threshold)."
         )
 
     # Transparent floor-area sensitivity view (explains tree steps vs smooth linear trend)
@@ -718,7 +716,7 @@ def render_predict(metrics, bonus_summary):
             "Note: Tree models (XGBoost / Decision Tree / AdaBoost) step up or down locally because training buildings "
             "of similar size have different real-world efficiencies (e.g., an older quiet 83k sq ft building vs. a dense "
             "65k sq ft building). Linear Regression always follows the smooth overall upward trend. "
-            "Retraining XGBoost Regressor & Classifier with `python -m src.train --monotone` enforces strict upward monotonicity on floor area."
+            "XGBoost Regressor and Classifier are trained with strict upward monotonicity on floor area so predictions never decrease as building size grows."
         )
 
     if reg_key == "xgboost_reg":

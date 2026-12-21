@@ -78,13 +78,14 @@ except ModuleNotFoundError:
 def get_regression_models(monotone_sqft: bool = True, n_features: int | None = None) -> dict:
     """Return regression model configurations as {name: (scaler_type, estimator)}."""
     xgb_kwargs = dict(
-        n_estimators=200,
+        n_estimators=600,
         max_depth=6,
-        learning_rate=0.08,
-        min_child_weight=25,
-        reg_lambda=5.0,
-        subsample=0.85,
-        colsample_bytree=0.85,
+        learning_rate=0.05,
+        min_child_weight=45,
+        reg_lambda=15.0,
+        subsample=0.75,
+        colsample_bynode=0.35,
+        max_bin=512,
         random_state=RANDOM_SEED,
         n_jobs=-1,
     )
@@ -126,13 +127,14 @@ def get_regression_models(monotone_sqft: bool = True, n_features: int | None = N
 def get_classification_models(monotone_sqft: bool = True, n_features: int | None = None) -> dict:
     """Return classification model configurations as {name: (scaler_type, estimator)}."""
     xgb_kwargs = dict(
-        n_estimators=200,
+        n_estimators=600,
         max_depth=6,
-        learning_rate=0.08,
-        min_child_weight=25,
-        reg_lambda=5.0,
-        subsample=0.85,
-        colsample_bytree=0.85,
+        learning_rate=0.05,
+        min_child_weight=45,
+        reg_lambda=15.0,
+        subsample=0.75,
+        colsample_bynode=0.35,
+        max_bin=512,
         eval_metric="logloss",
         random_state=RANDOM_SEED,
         n_jobs=-1,

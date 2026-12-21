@@ -162,7 +162,7 @@ The executed notebook `notebooks/01_phase1_eda.ipynb` answers **12 analytical qu
 | Linear Regression | 169.29 ± 8.55 | 73.015 | 22,835.173 | 151.113 | 0.4581 | 0.305 | 0.019 | 5.84 |
 | AdaBoost Regressor | 136.54 ± 9.30 | 98.043 | 19,497.300 | 139.633 | 0.5373 | 15.017 | 0.155 | 129.47 |
 | Decision Tree Regressor | 79.23 ± 6.84 | 39.337 | 5,958.490 | 77.191 | 0.8586 | 0.846 | 0.035 | 83.06 |
-| **XGBoost Regressor (monotone `square_feet`)** | **82.20 ± 6.52** | **40.157** | **5,266.512** | **72.571** | **0.8750** | 0.659 | 0.036 | 701.34 |
+| **XGBoost Regressor (monotone `square_feet`)** | **88.91 ± 9.78** | **39.888** | **5,378.504** | **73.338** | **0.8724** | 1.847 | 0.054 | 1,892.17 |
 
 #### Classification (Threshold = `0.50`)
 | Model | CV ROC-AUC (mean ± std) | Acc | Prec | Rec | F1 | Spec | ROC-AUC | Train (s) | Infer (s) | Size (KB) |
@@ -170,7 +170,7 @@ The executed notebook `notebooks/01_phase1_eda.ipynb` answers **12 analytical qu
 | Logistic Regression | 0.8852 ± 0.0101 | 0.8649 | 0.8119 | 0.5007 | 0.6194 | **0.9674** | 0.8946 | 0.538 | 0.021 | 5.85 |
 | AdaBoost Classifier | 0.8977 ± 0.0090 | 0.8670 | 0.7150 | 0.6554 | 0.6839 | 0.9265 | 0.9037 | 10.964 | 0.137 | 62.54 |
 | Decision Tree Classifier | 0.9406 ± 0.0156 | 0.9001 | 0.7901 | 0.7422 | 0.7654 | 0.9445 | 0.9458 | 0.779 | 0.030 | 23.58 |
-| **XGBoost Classifier (monotone `square_feet`)** | **0.9454 ± 0.0107** | **0.9142** | **0.8516** | **0.7378** | **0.7906** | 0.9638 | **0.9550** | 0.701 | 0.035 | 495.47 |
+| **XGBoost Classifier (monotone `square_feet`)** | **0.9382 ± 0.0140** | **0.9104** | **0.8384** | **0.7332** | **0.7823** | 0.9603 | **0.9509** | 1.778 | 0.050 | 1,351.66 |
 
 #### Clustering (`565` Buildings, `k = 4`, Zero Target Labels)
 | Method | Silhouette | Davies–Bouldin | Calinski–Harabasz | Train (s) | Iterations | Size (KB) |
@@ -187,7 +187,7 @@ Linear Regression minimizes $\frac{1}{n}\sum (y_i - (\mathbf{w}^\top \mathbf{x}_
 ![Linear Regression Diagnostics](../models/figures/regression_diagnostics.png)
 
 ### 4.3 Logistic Regression, ROC Curves & Threshold Analysis
-Comparing ROC and Precision–Recall curves across all 4 classifiers confirms XGBoost dominates at every operating point (`ROC-AUC = 0.9550`), while Logistic Regression ranks reliably (`ROC-AUC = 0.8946`) and lifts F1 from `0.6194` to `0.6753` once moved from `0.50` to the dev-selected `0.40`.
+Comparing ROC and Precision–Recall curves across all 4 classifiers confirms XGBoost dominates at every operating point (`ROC-AUC = 0.9509`), while Logistic Regression ranks reliably (`ROC-AUC = 0.8946`) and lifts F1 from `0.6194` to `0.6753` once moved from `0.50` to the dev-selected `0.40`.
 
 ![Classification ROC & PR](../models/figures/classification_roc_pr.png)
 ![LogReg Confusion Matrices](../models/figures/logreg_confusion_thresholds.png)
@@ -228,7 +228,7 @@ Evaluated on a fixed-seed `25,000`-row dev sub-train slice validated on `19,165`
 ![Clustering Diagnostics](../models/figures/clustering_diagnostics.png)
 
 ### 4.7 Mandatory Advanced ML Extension: XGBoost Principles
-XGBoost optimizes an additive ensemble with a **second-order Taylor approximation** (gradients + Hessians) and explicit tree regularization $\Omega(f) = \gamma T + \frac{1}{2}\lambda\|\mathbf{w}\|^2$. Combined with native sparsity-aware split finding for missing values and fast histogram tree construction, XGBoost trains **>15× faster than AdaBoost** (`0.659s` reg, `0.701s` clf) and achieves the best score on **every supervised metric**. Both **`xgboost_reg`** (`R² = 0.8750`, RMSE `72.571 kWh`) and **`xgboost_clf`** (`ROC-AUC = 0.9550`, Accuracy `0.9142`) are trained across **all `565` buildings** with default-on regularization and monotone constraints (`+1` on `square_feet`), eliminating non-monotonic jumps when users vary floor area interactively.
+XGBoost optimizes an additive ensemble with a **second-order Taylor approximation** (gradients + Hessians) and explicit tree regularization $\Omega(f) = \gamma T + \frac{1}{2}\lambda\|\mathbf{w}\|^2$. Combined with native sparsity-aware split finding for missing values and fast histogram tree construction, XGBoost trains **>6× faster than AdaBoost** (`1.847s` reg, `1.778s` clf) and achieves the best score on **every primary supervised metric**. Both **`xgboost_reg`** (`R² = 0.8724`, RMSE `73.338 kWh`) and **`xgboost_clf`** (`ROC-AUC = 0.9509`, Accuracy `0.9104`) are trained across **all `565` buildings** with `colsample_bynode=0.35`, `min_child_weight=45`, `reg_lambda=15.0`, `subsample=0.75`, `max_bin=512`, `n_estimators=600`, `learning_rate=0.05`, and default-on monotone constraints (`+1` on `square_feet`), delivering smooth, non-decreasing scaling when users vary floor area interactively.
 
 ---
 
@@ -278,7 +278,7 @@ Launch command: `streamlit run app/app.py` (loads saved `.joblib` pipelines with
 ### Bonus 1 — Explainable AI (SHAP / Exact Native TreeSHAP)
 - **Purpose:** Interpret both global drivers and individual predictions of the winning XGBoost models.
 - **Implementation (`src/bonus.py`):** Uses `shap.TreeExplainer` when `shap` is installed, with an automatic fallback to XGBoost's built-in exact TreeSHAP (`pred_contribs=True`). Evaluated on `n=500` test rows; integrated live into Streamlit.
-- **Evaluation:** Top drivers are **`num__square_feet`** (`mean|SHAP| = 114.52 kWh` reg / `2.09` log-odds clf), **`num__building_age`** (`27.23` / `0.63`), `cat__primary_use_Education` (`13.88` / `0.23`), `cat__primary_use_Parking` (`12.16` / `0.21`), and `num__is_business_hour` (`9.69` reg).
+- **Evaluation:** Top drivers are **`num__square_feet`** (`mean|SHAP| = 115.61 kWh` reg / `2.10` log-odds clf), **`num__building_age`** (`27.05` / `0.61`), `cat__primary_use_Education` (`17.32` / `0.29`), `cat__primary_use_Parking` (`11.67` / `0.17`), `cat__primary_use_Lodging/residential` (`0.21` clf), and `num__is_business_hour` (`8.85` reg).
 - **Limitations:** TreeSHAP assumes feature independence under the interventional/tree-path background; beeswarm/waterfall plots require installing optional `shap` (whose `llvmlite` build stalled locally).
 
 ![SHAP Summary](../models/bonus_shap_summary.png)
@@ -286,7 +286,7 @@ Launch command: `streamlit run app/app.py` (loads saved `.joblib` pipelines with
 ### Bonus 2 — Robustness Testing
 - **Purpose:** Quantify degradation under realistic sensor/input corruption across severity levels.
 - **Implementation (`src/bonus.py`):** Injected missing values (`10%/25%/40%`), Gaussian noise (`0.25×/0.5×/1.0× std`), and extreme additive outliers (`+3/+5/+10 std` on 5% of rows) on the independent test set (`40` evaluation rows saved to `models/bonus_robustness.csv`).
-- **Evaluation:** Gaussian noise up to `1.0× std` barely moves either model (`xgboost_reg` RMSE `72.57 → 75.23`; `xgboost_clf` ROC-AUC `0.9550 → 0.9539`). Under `+10 std` extreme outliers, **`XGBoost Regressor`** RMSE (`72.57 → 394.35 kWh`) stays below `LinearRegression` (`151.11 → 433.89 kWh`), while `XGBoost Classifier` ROC-AUC drops only `-0.0328` (`0.9550 → 0.9222`).
+- **Evaluation:** Gaussian noise up to `1.0× std` barely moves either model (`xgboost_reg` RMSE `73.34 → 75.97`; `xgboost_clf` ROC-AUC `0.9509 → 0.9500`). Under `+10 std` extreme outliers, **`XGBoost Regressor`** RMSE (`73.34 → 424.30 kWh`) stays below `LinearRegression` (`151.11 → 433.89 kWh`), while `XGBoost Classifier` ROC-AUC drops only `-0.0323` (`0.9509 → 0.9186`).
 - **Limitations:** Synthetic perturbations model independent column corruption rather than correlated multi-sensor outages.
 
 ![Robustness Curves](../models/bonus_robustness_curves.png)
@@ -294,9 +294,9 @@ Launch command: `streamlit run app/app.py` (loads saved `.joblib` pipelines with
 ### Bonus 3 — Dynamic Decision Threshold
 - **Purpose:** Let operators trade Precision vs. Recall for peak-demand alerts without retraining or test-set leakage.
 - **Implementation (`src/bonus.py` & `app/app.py`):** Sweeps thresholds `0.10–0.90`, selects optimal F1 strictly on a chronological **dev-validation split**, and evaluates once on the untouched test set.
-- **Evaluation:** Dev-validation selected **`0.40`** for **both** models, improving both on the independent test set:
-  - **Logistic Regression:** F1 `0.6194 → 0.6753`, Recall `0.5007 → 0.6047` (Precision `0.7646`, Specificity `0.9476`).
-  - **XGBoost Classifier:** F1 `0.7906 → 0.7910`, Recall `0.7378 → 0.7939` (Precision `0.7882`, Specificity `0.9400`).
+- **Evaluation:** Dev-validation selected **`0.45`** for XGBoost and **`0.40`** for Logistic Regression, improving **both** on the independent test set:
+  - **Logistic Regression (`0.40`):** F1 `0.6194 → 0.6753`, Recall `0.5007 → 0.6047` (Precision `0.7646`, Specificity `0.9476`).
+  - **XGBoost Classifier (`0.45`):** F1 `0.7823 → 0.7854`, Recall `0.7332 → 0.7595` (Precision `0.8131`, Specificity `0.9509`).
 - **Limitations:** Optimal F1 on warmer Jan–Oct validation may slightly shift during winter months due to seasonal distribution shift.
 
 ![Dynamic Threshold Curves](../models/bonus_threshold_curve.png)

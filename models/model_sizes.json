@@ -1,38 +1,11 @@
 {
-  "adaboost_clf.joblib": {
-    "bytes": 64038,
-    "kb": 62.54
-  },
-  "adaboost_reg.joblib": {
-    "bytes": 132578,
-    "kb": 129.47
-  },
-  "decision_tree_clf.joblib": {
-    "bytes": 24148,
-    "kb": 23.58
-  },
-  "decision_tree_reg.joblib": {
-    "bytes": 85052,
-    "kb": 83.06
-  },
-  "kmeans_plus_plus.joblib": {
-    "bytes": 7606,
-    "kb": 7.43
-  },
-  "linear_regression.joblib": {
-    "bytes": 5978,
-    "kb": 5.84
-  },
-  "logistic_regression.joblib": {
-    "bytes": 5994,
-    "kb": 5.85
-  },
-  "xgboost_clf.joblib": {
-    "bytes": 507357,
-    "kb": 495.47
-  },
-  "xgboost_reg.joblib": {
-    "bytes": 718175,
-    "kb": 701.34
-  }
+  "adaboost_clf.joblib": 62.54,
+  "adaboost_reg.joblib": 129.47,
+  "decision_tree_clf.joblib": 23.58,
+  "decision_tree_reg.joblib": 83.06,
+  "kmeans_plus_plus.joblib": 7.43,
+  "linear_regression.joblib": 5.84,
+  "logistic_regression.joblib": 5.85,
+  "xgboost_clf.joblib": 1351.66,
+  "xgboost_reg.joblib": 1892.17
 }
