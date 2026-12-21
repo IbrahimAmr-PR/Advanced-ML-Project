@@ -2,6 +2,10 @@
 data/raw/*.csv
 data/raw/*.zip
 
+# Keep only the all-in-one standalone notebook on GitHub
+notebooks/01_phase1_eda.ipynb
+notebooks/02_modeling_diagnostics_and_experiments.ipynb
+
 # Trained model binaries (optional: remove if you commit small models)
 # models/*.joblib
 
