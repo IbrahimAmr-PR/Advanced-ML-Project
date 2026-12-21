@@ -17,43 +17,43 @@
   },
   "dynamic_threshold": {
     "xgboost_clf": {
-      "selected_threshold_dev_val": 0.75,
-      "val_f1_at_selected": 0.8953,
+      "selected_threshold_dev_val": 0.4,
+      "val_f1_at_selected": 0.8118,
       "test_at_0.50": {
-        "Accuracy": 0.9327,
-        "Precision": 0.887,
-        "Recall": 0.7884,
-        "F1": 0.8348,
-        "Specificity": 0.9724,
-        "ROC_AUC": 0.9761
+        "Accuracy": 0.9142,
+        "Precision": 0.8516,
+        "Recall": 0.7378,
+        "F1": 0.7906,
+        "Specificity": 0.9638,
+        "ROC_AUC": 0.955
       },
       "test_at_selected": {
-        "Accuracy": 0.9345,
-        "Precision": 0.9434,
-        "Recall": 0.7405,
-        "F1": 0.8297,
-        "Specificity": 0.9878,
-        "ROC_AUC": 0.9761
+        "Accuracy": 0.9079,
+        "Precision": 0.7882,
+        "Recall": 0.7939,
+        "F1": 0.791,
+        "Specificity": 0.94,
+        "ROC_AUC": 0.955
       }
     },
     "logistic_regression": {
-      "selected_threshold_dev_val": 0.35,
-      "val_f1_at_selected": 0.6765,
+      "selected_threshold_dev_val": 0.4,
+      "val_f1_at_selected": 0.7012,
       "test_at_0.50": {
-        "Accuracy": 0.8199,
-        "Precision": 0.741,
-        "Recall": 0.2531,
-        "F1": 0.3774,
-        "Specificity": 0.9757,
-        "ROC_AUC": 0.9042
+        "Accuracy": 0.8649,
+        "Precision": 0.8119,
+        "Recall": 0.5007,
+        "F1": 0.6194,
+        "Specificity": 0.9674,
+        "ROC_AUC": 0.8946
       },
       "test_at_selected": {
-        "Accuracy": 0.8383,
-        "Precision": 0.6938,
-        "Recall": 0.4479,
-        "F1": 0.5444,
-        "Specificity": 0.9457,
-        "ROC_AUC": 0.9042
+        "Accuracy": 0.8723,
+        "Precision": 0.7646,
+        "Recall": 0.6047,
+        "F1": 0.6753,
+        "Specificity": 0.9476,
+        "ROC_AUC": 0.8946
       }
     }
   }

@@ -4,65 +4,65 @@
     "sample_size": 500,
     "high_example": {
       "method": "xgboost.pred_contribs",
-      "base_value": -1.1916,
-      "predicted_value": 0.9996,
+      "base_value": -1.1349,
+      "predicted_value": 0.999,
       "top_contributions": [
         {
-          "feature": "num__square_feet",
-          "shap_value": 5.8072,
-          "direction": "increases prediction"
-        },
-        {
           "feature": "num__building_age",
-          "shap_value": 1.9799,
+          "shap_value": 2.9858,
           "direction": "increases prediction"
         },
         {
-          "feature": "num__hour_cos",
-          "shap_value": 0.2648,
+          "feature": "num__square_feet",
+          "shap_value": 2.3201,
           "direction": "increases prediction"
         },
         {
-          "feature": "num__is_business_hour",
-          "shap_value": 0.2375,
+          "feature": "cat__site_id_1",
+          "shap_value": 2.0497,
           "direction": "increases prediction"
         },
         {
-          "feature": "num__month",
-          "shap_value": -0.2023,
-          "direction": "decreases prediction"
+          "feature": "cat__primary_use_Education",
+          "shap_value": 0.5052,
+          "direction": "increases prediction"
+        },
+        {
+          "feature": "cat__site_id_3",
+          "shap_value": 0.3306,
+          "direction": "increases prediction"
         }
       ]
     },
     "low_example": {
       "method": "xgboost.pred_contribs",
-      "base_value": -1.1916,
-      "predicted_value": 0.0,
+      "base_value": -1.1349,
+      "predicted_value": 0.0002,
       "top_contributions": [
         {
           "feature": "num__square_feet",
-          "shap_value": -4.5255,
+          "shap_value": -4.0905,
           "direction": "decreases prediction"
         },
         {
           "feature": "cat__primary_use_Parking",
-          "shap_value": -3.6231,
+          "shap_value": -3.2852,
           "direction": "decreases prediction"
         },
         {
-          "feature": "num__month",
-          "shap_value": -0.4194,
+          "feature": "num__air_temperature",
+          "shap_value": -0.1625,
           "direction": "decreases prediction"
         },
         {
-          "feature": "num__building_age",
-          "shap_value": -0.4082,
-          "direction": "decreases prediction"
+          "feature": "num__is_business_hour",
+          "shap_value": 0.1171,
+          "direction": "increases prediction"
         },
         {
-          "feature": "num__hour",
-          "shap_value": -0.296,
-          "direction": "decreases prediction"
+          "feature": "num__hour_cos",
+          "shap_value": 0.1142,
+          "direction": "increases prediction"
         }
       ]
     }
@@ -72,64 +72,64 @@
     "sample_size": 500,
     "high_example": {
       "method": "xgboost.pred_contribs",
-      "base_value": 113.0613,
-      "predicted_value": 618.4656,
+      "base_value": 135.7998,
+      "predicted_value": 1224.2494,
       "top_contributions": [
         {
           "feature": "num__square_feet",
-          "shap_value": 543.1363,
+          "shap_value": 830.3837,
           "direction": "increases prediction"
         },
         {
           "feature": "num__building_age",
-          "shap_value": 41.0527,
+          "shap_value": 249.2923,
           "direction": "increases prediction"
         },
         {
-          "feature": "num__is_business_hour",
-          "shap_value": -36.7704,
+          "feature": "num__air_temperature",
+          "shap_value": -33.4397,
           "direction": "decreases prediction"
         },
         {
-          "feature": "num__month",
-          "shap_value": -13.2235,
-          "direction": "decreases prediction"
+          "feature": "cat__site_id_3",
+          "shap_value": 32.4703,
+          "direction": "increases prediction"
         },
         {
           "feature": "num__dew_temperature",
-          "shap_value": -9.5333,
+          "shap_value": -21.6305,
           "direction": "decreases prediction"
         }
       ]
     },
     "low_example": {
       "method": "xgboost.pred_contribs",
-      "base_value": 113.0613,
+      "base_value": 135.7998,
       "predicted_value": 0.0,
       "top_contributions": [
         {
           "feature": "num__square_feet",
-          "shap_value": -121.4785,
+          "shap_value": -111.403,
           "direction": "decreases prediction"
         },
         {
-          "feature": "num__building_age",
-          "shap_value": 29.3585,
-          "direction": "increases prediction"
-        },
-        {
-          "feature": "cat__primary_use_Utility",
-          "shap_value": -6.4485,
+          "feature": "cat__primary_use_Education",
+          "shap_value": -15.0778,
           "direction": "decreases prediction"
         },
         {
-          "feature": "cat__primary_use_Other",
-          "shap_value": 4.8052,
-          "direction": "increases prediction"
+          "feature": "num__hour",
+          "shap_value": -7.0014,
+          "direction": "decreases prediction"
         },
         {
           "feature": "num__month",
-          "shap_value": -4.1395,
+          "shap_value": -6.9028,
+          "direction": "decreases prediction"
+        },
+        {
+          "feature": "num__air_temperature",
+          "shap_value": -6.076,
           "direction": "decreases prediction"
         }
       ]

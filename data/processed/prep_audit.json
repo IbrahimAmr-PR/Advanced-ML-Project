@@ -43,7 +43,7 @@
     "wind_speed": 0.09,
     "air_temperature": 0.08
   },
-  "sampled_rows": 120000,
-  "sampled_buildings": 80,
+  "sampled_rows": 119780,
+  "sampled_buildings": 565,
   "building_profiles_count": 565
 }

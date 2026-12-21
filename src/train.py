@@ -75,12 +75,16 @@ except ModuleNotFoundError:
     )
 
 
-def get_regression_models(monotone_sqft: bool = False, n_features: int | None = None) -> dict:
+def get_regression_models(monotone_sqft: bool = True, n_features: int | None = None) -> dict:
     """Return regression model configurations as {name: (scaler_type, estimator)}."""
     xgb_kwargs = dict(
-        n_estimators=150,
+        n_estimators=200,
         max_depth=6,
-        learning_rate=0.1,
+        learning_rate=0.08,
+        min_child_weight=25,
+        reg_lambda=5.0,
+        subsample=0.85,
+        colsample_bytree=0.85,
         random_state=RANDOM_SEED,
         n_jobs=-1,
     )
@@ -119,12 +123,16 @@ def get_regression_models(monotone_sqft: bool = False, n_features: int | None = 
     }
 
 
-def get_classification_models(monotone_sqft: bool = False, n_features: int | None = None) -> dict:
+def get_classification_models(monotone_sqft: bool = True, n_features: int | None = None) -> dict:
     """Return classification model configurations as {name: (scaler_type, estimator)}."""
     xgb_kwargs = dict(
-        n_estimators=150,
+        n_estimators=200,
         max_depth=6,
-        learning_rate=0.1,
+        learning_rate=0.08,
+        min_child_weight=25,
+        reg_lambda=5.0,
+        subsample=0.85,
+        colsample_bytree=0.85,
         eval_metric="logloss",
         random_state=RANDOM_SEED,
         n_jobs=-1,
@@ -323,8 +331,15 @@ def main():
     parser.add_argument(
         "--monotone",
         action="store_true",
-        help="Constrain XGBoost Regressor and Classifier to be non-decreasing with square_feet.",
+        help="Constrain XGBoost Regressor and Classifier to be non-decreasing with square_feet (enabled by default).",
     )
+    parser.add_argument(
+        "--no-monotone",
+        dest="monotone",
+        action="store_false",
+        help="Disable monotone constraints on XGBoost Regressor and Classifier.",
+    )
+    parser.set_defaults(monotone=True)
     args = parser.parse_args()
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)

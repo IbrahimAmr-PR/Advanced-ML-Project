@@ -461,43 +461,59 @@ def style_fig(fig: go.Figure, height: int = 350) -> go.Figure:
 # ---------------------------------------------------------------------------
 
 @st.cache_resource
+def _load_model_cached(path_str: str, mtime_ns: int):
+    return joblib.load(path_str)
+
+
 def load_model(model_key: str):
     path = MODELS_DIR / f"{model_key}.joblib"
     if not path.exists():
         return None
     try:
-        return joblib.load(path)
+        return _load_model_cached(str(path), path.stat().st_mtime_ns)
     except Exception:
         return None
 
 
 @st.cache_data
+def _load_json_cached(path_str: str, mtime_ns: int):
+    with open(path_str, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
 def load_json(path: Path):
     if not path.exists():
         return None
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+        return _load_json_cached(str(path), path.stat().st_mtime_ns)
     except Exception:
         return None
 
 
 @st.cache_data
+def _load_csv_cached(path_str: str, mtime_ns: int):
+    return pd.read_csv(path_str)
+
+
 def load_csv(path: Path):
     if not path.exists():
         return None
     try:
-        return pd.read_csv(path)
+        return _load_csv_cached(str(path), path.stat().st_mtime_ns)
     except Exception:
         return None
 
 
 @st.cache_data
+def _load_energy_data_cached(path_str: str, mtime_ns: int):
+    return load_processed_data(Path(path_str))
+
+
 def load_energy_data():
     if not DATA_FILE.exists():
         return None
     try:
-        return load_processed_data(DATA_FILE)
+        return _load_energy_data_cached(str(DATA_FILE), DATA_FILE.stat().st_mtime_ns)
     except Exception:
         return None
 
@@ -973,7 +989,7 @@ def render_lab(metrics, bonus_summary):
         figs = [
             ("Linear Regression Diagnostics", "regression_diagnostics.png"),
             ("ROC & Precision–Recall Curves (All 4 Classifiers)", "classification_roc_pr.png"),
-            ("LogReg Confusion Matrices (0.50 vs 0.35)", "logreg_confusion_thresholds.png"),
+            ("LogReg Confusion Matrices (0.50 vs Dev-Selected)", "logreg_confusion_thresholds.png"),
             ("Decision Tree Depth & Pruning", "decision_tree_depth_pruning.png"),
             ("Representative Decision Tree (depth=3)", "decision_tree_representative.png"),
             ("AdaBoost Hyperparameter Study", "adaboost_hyperparam_study.png"),

@@ -4,209 +4,209 @@
     "task": "regression",
     "variant": "imputer=median",
     "metric": "RMSE",
-    "cv_mean": 107.2314,
-    "cv_std": 13.3549,
-    "test_value": 88.514,
-    "details": "CV_R2=0.4955, Test_R2=0.4692",
-    "time_s": 1.003
+    "cv_mean": 169.2918,
+    "cv_std": 8.5461,
+    "test_value": 151.113,
+    "details": "CV_R2=0.5071, Test_R2=0.4581",
+    "time_s": 1.24
   },
   {
     "exp": "E01_MissingValues",
     "task": "regression",
     "variant": "imputer=mean",
     "metric": "RMSE",
-    "cv_mean": 107.2378,
-    "cv_std": 13.3763,
-    "test_value": 88.505,
-    "details": "CV_R2=0.4954, Test_R2=0.4693",
-    "time_s": 1.206
+    "cv_mean": 169.2856,
+    "cv_std": 8.5333,
+    "test_value": 151.123,
+    "details": "CV_R2=0.5071, Test_R2=0.458",
+    "time_s": 0.897
   },
   {
     "exp": "E02_Outliers",
     "task": "regression",
     "variant": "no_clipping",
     "metric": "RMSE",
-    "cv_mean": 107.2314,
-    "cv_std": 13.3549,
-    "test_value": 88.514,
-    "details": "CV_R2=0.4955, Test_R2=0.4692",
-    "time_s": 1.486
+    "cv_mean": 169.2918,
+    "cv_std": 8.5461,
+    "test_value": 151.113,
+    "details": "CV_R2=0.5071, Test_R2=0.4581",
+    "time_s": 1.175
   },
   {
     "exp": "E02_Outliers",
     "task": "regression",
     "variant": "iqr_clipped",
     "metric": "RMSE",
-    "cv_mean": 107.2644,
-    "cv_std": 13.3619,
-    "test_value": 88.515,
-    "details": "CV_R2=0.4951, Test_R2=0.4692",
-    "time_s": 1.752
+    "cv_mean": 169.2926,
+    "cv_std": 8.5449,
+    "test_value": 151.111,
+    "details": "CV_R2=0.5071, Test_R2=0.4581",
+    "time_s": 1.295
   },
   {
     "exp": "E03_Scaling",
     "task": "classification",
     "variant": "scaler=none",
     "metric": "ROC_AUC",
-    "cv_mean": 0.8078,
-    "cv_std": 0.0288,
-    "test_value": 0.8356,
-    "details": "CV_F1=0.4347, Test_F1=0.2472, n_iter=1000, converged=False",
-    "time_s": 31.722
+    "cv_mean": 0.8467,
+    "cv_std": 0.0166,
+    "test_value": 0.8516,
+    "details": "CV_F1=0.5404, Test_F1=0.4191, n_iter=1000, converged=False",
+    "time_s": 22.088
   },
   {
     "exp": "E03_Scaling",
     "task": "classification",
     "variant": "scaler=standard",
     "metric": "ROC_AUC",
-    "cv_mean": 0.8712,
-    "cv_std": 0.0333,
-    "test_value": 0.9042,
-    "details": "CV_F1=0.6478, Test_F1=0.3774, n_iter=49, converged=True",
-    "time_s": 1.939
+    "cv_mean": 0.8852,
+    "cv_std": 0.0101,
+    "test_value": 0.8946,
+    "details": "CV_F1=0.6703, Test_F1=0.6194, n_iter=62, converged=True",
+    "time_s": 2.394
   },
   {
     "exp": "E03_Scaling",
     "task": "classification",
     "variant": "scaler=minmax",
     "metric": "ROC_AUC",
-    "cv_mean": 0.8687,
-    "cv_std": 0.0312,
-    "test_value": 0.9043,
-    "details": "CV_F1=0.6214, Test_F1=0.376, n_iter=49, converged=True",
-    "time_s": 2.049
+    "cv_mean": 0.8844,
+    "cv_std": 0.01,
+    "test_value": 0.8944,
+    "details": "CV_F1=0.657, Test_F1=0.6196, n_iter=52, converged=True",
+    "time_s": 2.021
   },
   {
     "exp": "E04_Features",
     "task": "regression",
     "variant": "original_features",
     "metric": "RMSE",
-    "cv_mean": 106.7174,
-    "cv_std": 13.2765,
-    "test_value": 89.971,
-    "details": "n_input_cols=11, CV_R2=0.5011, Test_R2=0.4516",
-    "time_s": 0.601
+    "cv_mean": 169.7862,
+    "cv_std": 7.8338,
+    "test_value": 152.371,
+    "details": "n_input_cols=11, CV_R2=0.504, Test_R2=0.449",
+    "time_s": 0.804
   },
   {
     "exp": "E04_Features",
     "task": "regression",
     "variant": "engineered_features",
     "metric": "RMSE",
-    "cv_mean": 107.2314,
-    "cv_std": 13.3549,
-    "test_value": 88.514,
-    "details": "n_input_cols=20, CV_R2=0.4955, Test_R2=0.4692",
-    "time_s": 1.053
+    "cv_mean": 169.2918,
+    "cv_std": 8.5461,
+    "test_value": 151.113,
+    "details": "n_input_cols=20, CV_R2=0.5071, Test_R2=0.4581",
+    "time_s": 1.155
   },
   {
     "exp": "E05_PCA",
     "task": "regression",
     "variant": "without_pca",
     "metric": "RMSE",
-    "cv_mean": 107.2314,
-    "cv_std": 13.3549,
-    "test_value": 88.514,
-    "details": "features=34, CV_R2=0.4955, Test_R2=0.4692",
-    "time_s": 1.074
+    "cv_mean": 169.2918,
+    "cv_std": 8.5461,
+    "test_value": 151.113,
+    "details": "features=35, CV_R2=0.5071, Test_R2=0.4581",
+    "time_s": 1.138
   },
   {
     "exp": "E05_PCA",
     "task": "regression",
     "variant": "with_pca_95",
     "metric": "RMSE",
-    "cv_mean": 127.0238,
-    "cv_std": 17.2654,
-    "test_value": 110.085,
-    "details": "features=34->18 (95.65% var), CV_R2=0.2945, Test_R2=0.179",
-    "time_s": 1.048
+    "cv_mean": 190.6854,
+    "cv_std": 10.0675,
+    "test_value": 175.441,
+    "details": "features=35->18 (96.02% var), CV_R2=0.3736, Test_R2=0.2696",
+    "time_s": 1.117
   },
   {
     "exp": "E06_Tuning",
     "task": "classification",
     "variant": "dt_clf_default",
     "metric": "ROC_AUC",
-    "cv_mean": 0.9073,
-    "cv_std": 0.0423,
-    "test_value": 0.8748,
-    "details": "unpruned, CV_F1=0.8579, Test_F1=0.8142",
-    "time_s": 2.194
+    "cv_mean": 0.901,
+    "cv_std": 0.0287,
+    "test_value": 0.9089,
+    "details": "unpruned, CV_F1=0.8514, Test_F1=0.86",
+    "time_s": 3.266
   },
   {
     "exp": "E06_Tuning",
     "task": "classification",
     "variant": "dt_clf_tuned_5fold",
     "metric": "ROC_AUC",
-    "cv_mean": 0.9666,
-    "cv_std": 0.0244,
-    "test_value": 0.9524,
-    "details": "Test_F1=0.8, params={'model__min_samples_leaf': 50, 'model__max_depth': 10, 'model__criterion': 'gini'}",
-    "time_s": 8.761
+    "cv_mean": 0.9595,
+    "cv_std": 0.0209,
+    "test_value": 0.9715,
+    "details": "Test_F1=0.843, params={'model__min_samples_leaf': 50, 'model__max_depth': 14, 'model__criterion': 'gini'}",
+    "time_s": 12.585
   },
   {
     "exp": "E06_Tuning",
     "task": "regression",
     "variant": "dt_reg_default",
     "metric": "RMSE",
-    "cv_mean": 63.0398,
-    "cv_std": 32.0317,
-    "test_value": 53.157,
-    "details": "unpruned, CV_R2=0.7661, Test_R2=0.8086",
-    "time_s": 3.539
+    "cv_mean": 72.6732,
+    "cv_std": 13.7694,
+    "test_value": 61.731,
+    "details": "unpruned, CV_R2=0.9037, Test_R2=0.9096",
+    "time_s": 5.838
   },
   {
     "exp": "E06_Tuning",
     "task": "regression",
     "variant": "dt_reg_tuned_5fold",
     "metric": "RMSE",
-    "cv_mean": 53.397,
-    "cv_std": 20.808,
-    "test_value": 51.895,
-    "details": "Test_R2=0.8176, params={'model__min_samples_leaf': 5, 'model__max_depth': 14}",
-    "time_s": 5.596
+    "cv_mean": 68.8065,
+    "cv_std": 12.3272,
+    "test_value": 62.924,
+    "details": "Test_R2=0.906, params={'model__min_samples_leaf': 5, 'model__max_depth': 14}",
+    "time_s": 6.275
   },
   {
     "exp": "E07_Ensemble",
     "task": "classification",
     "variant": "single_dt_clf_d3",
     "metric": "ROC_AUC",
-    "cv_mean": 0.8571,
-    "cv_std": 0.0208,
-    "test_value": 0.8634,
-    "details": "base_depth=3, min_leaf=10, CV_F1=0.6082, Test_F1=0.6302",
-    "time_s": 1.074
+    "cv_mean": 0.8729,
+    "cv_std": 0.0048,
+    "test_value": 0.8709,
+    "details": "base_depth=3, min_leaf=10, CV_F1=0.6027, Test_F1=0.6343",
+    "time_s": 1.624
   },
   {
     "exp": "E07_Ensemble",
     "task": "classification",
     "variant": "adaboost_clf_d3_50",
     "metric": "ROC_AUC",
-    "cv_mean": 0.9479,
-    "cv_std": 0.0179,
-    "test_value": 0.9538,
-    "details": "base_depth=3, min_leaf=10, CV_F1=0.7633, Test_F1=0.7816",
-    "time_s": 27.305
+    "cv_mean": 0.9235,
+    "cv_std": 0.0063,
+    "test_value": 0.917,
+    "details": "base_depth=3, min_leaf=10, CV_F1=0.6919, Test_F1=0.689",
+    "time_s": 41.547
   },
   {
     "exp": "E07_Ensemble",
     "task": "regression",
     "variant": "single_dt_reg_d4",
     "metric": "RMSE",
-    "cv_mean": 100.2872,
-    "cv_std": 21.9794,
-    "test_value": 75.767,
-    "details": "base_depth=4, min_leaf=10, CV_R2=0.5377, Test_R2=0.6111",
-    "time_s": 1.149
+    "cv_mean": 137.7182,
+    "cv_std": 7.6151,
+    "test_value": 144.365,
+    "details": "base_depth=4, min_leaf=10, CV_R2=0.6722, Test_R2=0.5054",
+    "time_s": 1.922
   },
   {
     "exp": "E07_Ensemble",
     "task": "regression",
     "variant": "adaboost_reg_d4_50",
     "metric": "RMSE",
-    "cv_mean": 83.3176,
-    "cv_std": 17.9909,
-    "test_value": 74.495,
-    "details": "base_depth=4, min_leaf=10, CV_R2=0.6798, Test_R2=0.624",
-    "time_s": 27.639
+    "cv_mean": 137.2878,
+    "cv_std": 9.7691,
+    "test_value": 139.633,
+    "details": "base_depth=4, min_leaf=10, CV_R2=0.6725, Test_R2=0.5373",
+    "time_s": 48.419
   },
   {
     "exp": "E08_Initialization",
@@ -217,7 +217,7 @@
     "cv_std": null,
     "test_value": 0.5751,
     "details": "sil_std=0.0204, inertia=3769.8+/-4.6, n_iter=18.6+/-7.4",
-    "time_s": 0.1215
+    "time_s": 1.057
   },
   {
     "exp": "E08_Initialization",
@@ -228,7 +228,7 @@
     "cv_std": null,
     "test_value": 0.5004,
     "details": "sil_std=0.1557, inertia=3870.0+/-199.3, n_iter=11.4+/-5.5",
-    "time_s": 0.0527
+    "time_s": 0.0804
   },
   {
     "exp": "E08_Initialization",
@@ -239,7 +239,7 @@
     "cv_std": null,
     "test_value": 0.2053,
     "details": "sil_std=0.0156, inertia=2870.3+/-33.6, n_iter=19.2+/-3.0",
-    "time_s": 0.0523
+    "time_s": 0.084
   },
   {
     "exp": "E08_Initialization",
@@ -250,7 +250,7 @@
     "cv_std": null,
     "test_value": 0.2003,
     "details": "sil_std=0.0191, inertia=2874.5+/-31.6, n_iter=11.0+/-5.2",
-    "time_s": 0.0541
+    "time_s": 0.0799
   },
   {
     "exp": "E09_Clustering",
@@ -261,7 +261,7 @@
     "cv_std": null,
     "test_value": 0.5649,
     "details": "DB=1.0424, CH=179.05, sizes={0: 534, 1: 31}",
-    "time_s": 0.022
+    "time_s": 0.0555
   },
   {
     "exp": "E09_Clustering",
@@ -272,7 +272,7 @@
     "cv_std": null,
     "test_value": 0.672,
     "details": "DB=0.651, CH=158.19, sizes={0: 553, 1: 12}",
-    "time_s": 0.0344
+    "time_s": 0.0524
   },
   {
     "exp": "E09_Clustering",
@@ -283,7 +283,7 @@
     "cv_std": null,
     "test_value": 0.2068,
     "details": "DB=1.4325, CH=141.06, sizes={0: 135, 1: 206, 2: 208, 3: 16}",
-    "time_s": 0.0241
+    "time_s": 0.0602
   },
   {
     "exp": "E09_Clustering",
@@ -294,6 +294,6 @@
     "cv_std": null,
     "test_value": 0.1868,
     "details": "DB=1.5763, CH=124.43, sizes={0: 294, 1: 72, 2: 187, 3: 12}",
-    "time_s": 0.0071
+    "time_s": 0.007
   }
 ]

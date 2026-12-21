@@ -19,7 +19,7 @@
 ## 2. هيكل المشروع (كل ملف وظيفته إيه؟)
 ```text
 smart-energy-ml/
-├── app/app.py                     # واجهة Streamlit فيها 10 صفحات تفاعلية
+├── app/app.py                     # واجهة Streamlit مبسّطة من 5 صفحات تفاعلية
 ├── data/
 │   ├── raw/                       # ملفات Kaggle الأصلية (train, building_metadata, weather_train)
 │   └── processed/                 # الداتا المنظّفة وملف البروفايلات وملف الـ audit
@@ -48,12 +48,12 @@ smart-energy-ml/
 - **تنظيف مهم جدًا (Site 0):**
   - شلنا **344,577** قراءة صفرية وهمية ناتجة عن عطل العدادات في أوائل 2016 (قبل `2016-05-21`).
   - حوّلنا قراءات Site 0 من **kBTU** إلى **kWh** (`× 0.2931`) عشان كل المواقع تبقى بنفس الوحدة.
-- **عينة التدريب:** **120,000** صف لـ **80 مبنى** موزّعين على الـ 4 مواقع و12 نوع مبنى وكل الـ 12 شهر.
+- **عينة التدريب:** **119,780** صف موزّعين بالتساوي على **كل الـ 565 مبنى** (~212 ساعة لكل مبنى، `35` ميزة بعد One-Hot Encoding).
 - **بروفايلات الـ Clustering:** اتحسبت من **كل الـ 565 مبنى** عشان التجميع يبقى دقيق ومتنوع.
 - **التقسيم بدون Data Leakage:**
-  - أول **80%** زمنيًا (`96,000` صف) = **Development Set** (اتعمل عليها **5-fold TimeSeriesSplit CV**).
-  - آخر **20%** زمنيًا (`24,000` صف) = **Test Set مستقلة** للتقييم النهائي فقط.
-  - حد الذروة (`134.06 kWh`) اتحسب من الـ **Train فقط** (75th percentile).
+  - أول **80%** زمنيًا (`95,824` صف) = **Development Set** (اتعمل عليها **5-fold TimeSeriesSplit CV**).
+  - آخر **20%** زمنيًا (`23,956` صف) = **Test Set مستقلة** للتقييم النهائي فقط.
+  - حد الذروة (`141.78 kWh`) اتحسب من الـ **Train فقط** (75th percentile).
 
 ---
 
@@ -62,18 +62,18 @@ smart-energy-ml/
 ### أ) Regression (أقل RMSE وأعلى R² هو الأفضل)
 | الموديل | CV RMSE | Test RMSE | Test R² |
 | :--- | ---: | ---: | ---: |
-| Linear Regression | 107.23 ± 13.35 | 88.514 | 0.4692 |
-| AdaBoost Regressor | 83.52 ± 17.02 | 70.339 | 0.6648 |
-| Decision Tree Regressor | 63.34 ± 29.41 | 56.687 | 0.7823 |
-| **XGBoost Regressor** | **49.81 ± 24.62** | **41.728** | **0.8820** |
+| Linear Regression | 169.29 ± 8.55 | 151.113 | 0.4581 |
+| AdaBoost Regressor | 136.54 ± 9.30 | 139.633 | 0.5373 |
+| Decision Tree Regressor | 79.23 ± 6.84 | 77.191 | 0.8586 |
+| **XGBoost Regressor (monotone)** | **82.20 ± 6.52** | **72.571** | **0.8750** |
 
 ### ب) Classification (عند threshold = 0.50)
 | الموديل | CV ROC-AUC | Test Accuracy | Test F1 | Test Recall | Test ROC-AUC |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Logistic Regression | 0.8712 ± 0.0333 | 0.8199 | 0.3774 | 0.2531 | 0.9042 |
-| AdaBoost Classifier | 0.9226 ± 0.0263 | 0.8930 | 0.7114 | 0.6118 | 0.9227 |
-| Decision Tree Classifier | 0.9440 ± 0.0553 | 0.9289 | 0.8261 | 0.7832 | 0.9500 |
-| **XGBoost Classifier** | **0.9791 ± 0.0208** | **0.9336** | **0.8367** | **0.7892** | **0.9766** |
+| Logistic Regression | 0.8852 ± 0.0101 | 0.8649 | 0.6194 | 0.5007 | 0.8946 |
+| AdaBoost Classifier | 0.8977 ± 0.0090 | 0.8670 | 0.6839 | 0.6554 | 0.9037 |
+| Decision Tree Classifier | 0.9406 ± 0.0156 | 0.9001 | 0.7654 | 0.7422 | 0.9458 |
+| **XGBoost Classifier (monotone)** | **0.9454 ± 0.0107** | **0.9142** | **0.7906** | **0.7378** | **0.9550** |
 
 ### ج) Clustering (565 مبنى، بدون Labels، k = 4)
 | الطريقة | Silhouette | Davies–Bouldin | Calinski–Harabasz | Iterations |
@@ -87,21 +87,21 @@ smart-energy-ml/
 ---
 
 ## 5. ملخص التجارب (E01–E09)
-- **E01 (Missing Values):** Median و Mean قريبين جدًا (`107.23` vs `107.24` CV RMSE).
-- **E02 (Outliers):** قصّ قيم الطقس بـ IQR زوّد الخطأ بشكل بسيط جدًا (`107.23 → 107.26`).
-- **E03 (Scaling):** **أهم تجربة!** بدون Scaling موديل Logistic Regression ماوصلش للحل (`31.7s`, AUC `0.8078`). مع `StandardScaler` خلص في **49 خطوة (`1.9s`)** والـ AUC طلع **`0.8712`**.
-- **E04 (Features):** الـ engineered features فادت الـ Test set (`88.51` vs `89.97`) لكن كانت أعلى بسيط على الـ CV لـ Linear Regression بسبب تداخل الـ features الدورية.
-- **E05 (PCA):** قللت الأعمدة من `34 → 18` (95.65% variance) لكن زودت الـ RMSE (`107.23 → 127.02`).
-- **E06 (Tuning):** ضبط الـ Decision Tree بـ `RandomizedSearchCV` قلل الـ overfitting بشكل ضخم (Classification AUC: `0.9073 → 0.9666`، Regression RMSE: `63.04 → 53.40`).
-- **E07 (Ensemble):** بنفس عمق الشجرة، **AdaBoost** كسب الـ Decision Tree المفرد في المهمتين (`+0.0908` AUC في التصنيف، و`-16.97` RMSE في الانحدار).
+- **E01 (Missing Values):** Median و Mean قريبين جدًا (`169.29` vs `169.29` CV RMSE).
+- **E02 (Outliers):** قصّ قيم الطقس بـ IQR متطابق تقريبًا مع بدون قصّ (`169.29`).
+- **E03 (Scaling):** **أهم تجربة!** بدون Scaling موديل Logistic Regression ماوصلش للحل (`22.1s`, AUC `0.8467`, Test F1 `0.4191`). مع `StandardScaler` خلص في **62 خطوة (`2.4s`)** والـ CV AUC طلع **`0.8852`** وTest F1 **`0.6194`**.
+- **E04 (Features):** الـ engineered features كسبت في الـ CV والـ Test معًا (`169.29` vs `169.79` CV، و`151.11` vs `152.37` Test).
+- **E05 (PCA):** قللت الأعمدة من `35 → 18` (96.02% variance) لكن زودت الـ RMSE (`169.29 → 190.69`).
+- **E06 (Tuning):** ضبط الـ Decision Tree بـ `RandomizedSearchCV` قلل الـ overfitting بوضوح (`dt_clf` Test AUC: `0.9089 → 0.9715`، `dt_reg` CV RMSE: `72.67 → 68.81`، Test `R² = 0.906`).
+- **E07 (Ensemble):** بنفس عمق الشجرة، **AdaBoost** كسب الـ Decision Tree المفرد في المهمتين (`+0.0506` AUC في التصنيف، و`144.37 → 139.63` Test RMSE في الانحدار).
 - **E08 & E09 (Clustering):** `k-means++` بيتقارب في خطوات أقل من `random` (`11` مقابل `19`).
 
 ---
 
 ## 6. المميزات الإضافية (الـ 3 Bonus)
 1. **SHAP Explainable AI:** يوضح أكتر عوامل بتأثر في توقعات XGBoost (أهم عامل: **`square_feet`**) على مستوى الداتا كلها وعلى مستوى كل توقع فردي. *(شغال تلقائيًا عبر TreeSHAP المدمج في XGBoost).*
-2. **Robustness Testing:** اختبرنا الموديلات تحت قيم مفقودة، Noise، و Outliers قوية. الخطأ بتاع Linear Regression انفجر مع الـ outliers (`88.5 → 251.2`) بينما XGBoost اتحكم فيه أحسن بكتير (`41.7 → 130.2`).
-3. **Dynamic Decision Threshold:** اخترنا أحسن Threshold على **Validation split من الـ dev فقط** (بدون لمس الـ Test). لما نزلنا الـ threshold لـ Logistic Regression من `0.50` إلى **`0.35`**، الـ F1 على الـ Test طلع من **`0.3774 → 0.5444`** والـ Recall من **`0.2531 → 0.4479`**.
+2. **Robustness Testing:** اختبرنا الموديلات تحت قيم مفقودة، Noise، و Outliers قوية. الخطأ بتاع Linear Regression وصل **`433.89`** مع الـ outliers بينما XGBoost اتحكم فيه أحسن (`394.35`) وROC-AUC للـ Classifier نزل `0.0328` فقط.
+3. **Dynamic Decision Threshold:** اخترنا أحسن Threshold على **Validation split من الـ dev فقط** (بدون لمس الـ Test). عند **`0.40`**، الـ F1 على الـ Test تحسّن للموديلين (`Logistic Regression`: `0.6194 → 0.6753` وRecall `0.5007 → 0.6047`؛ `XGBoost`: `0.7906 → 0.7910` وRecall `0.7378 → 0.7939`).
 
 ---
 
@@ -110,8 +110,8 @@ smart-energy-ml/
 cd smart-energy-ml
 streamlit run app/app.py
 ```
-الواجهة بتفتح وفيها **10 صفحات**: Overview، EDA، Regression، Classification، Batch CSV، Model Comparison & E01–E09، Building Clusters، SHAP، Robustness Testing، و Dynamic Decision Threshold.
-*(التطبيق لا يعيد التدريب عند الفتح — بيحمّل الموديلات الجاهزة من `models/` فورًا).*
+الواجهة بتفتح بـ **5 صفحات مبسّطة**: Home & Overview، Predict Energy، Batch CSV Upload، Insights & Clusters، وModels & Bonus Lab.
+*(التطبيق لا يعيد التدريب عند الفتح — بيحمّل الموديلات الجاهزة من `models/` فورًا وبيعمل Auto-reload لو اتحدثت).*
 
 ---
 

@@ -13,7 +13,7 @@ An end-to-end, reproducible machine learning system that predicts hourly buildin
 Facility managers, university operators, and energy teams need accurate hourly electricity forecasts and early peak-demand alerts to reduce operating costs, schedule HVAC/cooling loads, and prioritize audits on high-intensity buildings.
 
 - **Regression:** Predict hourly electricity consumption (`meter_reading`, in **kWh**) before/at the start of the hour using building metadata, weather, and calendar features.
-- **Classification:** Detect high-demand / peak hours (`high_demand`, defined using the **75th percentile learned on training data only**: `134.060 kWh`; `meter_reading` is excluded from model inputs).
+- **Classification:** Detect high-demand / peak hours (`high_demand`, defined using the **75th percentile learned on training data only**: `141.780 kWh`; `meter_reading` is excluded from model inputs).
 - **Clustering:** Segment buildings into consumption profiles using unsupervised per-building aggregates (**no target labels**; `k` is not forced to equal any class count).
 - **Deployment:** Deliver predictions, batch CSV processing, model comparisons, clustering + new-building assignment, experiments, and bonus features through a local 10-section Streamlit web dashboard.
 
@@ -23,14 +23,14 @@ Facility managers, university operators, and energy teams need accurate hourly e
 - **Source:** Kaggle competition *ASHRAE – Great Energy Predictor III* (`https://www.kaggle.com/c/ashrae-energy-prediction/data`).
 - **Access & Licensing Conditions:** Data is public for educational and research use subject to the **Kaggle Competition Rules** (requires a free Kaggle account to download; do **not** commit the raw `679 MB` `train.csv` to GitHub — it is excluded via `.gitignore`). No confidential, private, or personally identifiable data is used.
 - **Raw tables:** `train.csv` (20,216,100 rows), `building_metadata.csv` (1,449 rows), `weather_train.csv` (139,773 rows).
-- **Justified subset:** Electricity readings (`meter == 0`) for Sites `0–3` (`4,911,000` raw rows → `4,566,423` cleaned rows → `120,000`-row stratified sample across `80` diverse buildings; **all `565` valid buildings** are retained for clustering profiles).
+- **Justified subset:** Electricity readings (`meter == 0`) for Sites `0–3` (`4,911,000` raw rows → `4,566,423` cleaned rows → `119,780`-row balanced sample across **all `565` valid buildings**, ~212 hours per building; all `565` building profiles are also used for clustering).
 - **Limitations:** Single-year 2016 window creates cooler Nov–Dec test conditions compared to Jan–Oct training; subset covers 4 of 16 sites and electricity only (not chilled water, steam, or hot water).
 
 ---
 
 ## 3. Feature Dictionary
 
-### Supervised Modeling Features (`ALL_MODEL_FEATURES`, 20 input columns → 34 after One-Hot Encoding)
+### Supervised Modeling Features (`ALL_MODEL_FEATURES`, 20 input columns → 35 after One-Hot Encoding)
 | Feature | Type | Unit / Values | Source | Role & Handling |
 | :--- | :--- | :--- | :--- | :--- |
 | `site_id` | Categorical | `"0"`, `"1"`, `"2"`, `"3"` | `building_metadata` | Normalized to string; most-frequent impute + One-Hot (`handle_unknown="ignore"`) |
@@ -58,7 +58,7 @@ Facility managers, university operators, and energy teams need accurate hourly e
 | Target | Task | Definition |
 | :--- | :--- | :--- |
 | `meter_reading` | Regression | Hourly electricity consumption in **kWh** (Site 0 converted from kBTU via `× 0.2931`; 344,577 documented pre-`2016-05-21` Site 0 outage zeros removed) |
-| `high_demand` | Classification | `1` if `meter_reading >= 134.060` (dev-set 75th percentile), else `0` |
+| `high_demand` | Classification | `1` if `meter_reading >= 141.780` (dev-set 75th percentile), else `0` |
 
 ### Unsupervised Clustering Features (`building_profiles.csv`, 565 buildings)
 `square_feet`, `building_age`, `mean_consumption`, `std_consumption`, `max_consumption`, `weekend_ratio` (`weekend_mean / weekday_mean`), `energy_intensity` (`mean_consumption / square_feet`), `avg_air_temp`, and `primary_use` (One-Hot encoded). All numeric features are standardized via `StandardScaler`.
@@ -118,18 +118,18 @@ smart-energy-ml/
 ### Regression (5-fold `TimeSeriesSplit` CV on Dev + Independent Test Set)
 | Model | CV RMSE (mean ± std) | Test MAE | Test RMSE | Test R² | Train (s) | Infer (s) | Size (KB) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Linear Regression | 107.23 ± 13.35 | 56.860 | 88.514 | 0.4692 | 0.527 | 0.036 | 5.80 |
-| AdaBoost Regressor | 84.02 ± 17.15 | 53.808 | 72.475 | 0.6442 | 22.619 | 0.406 | 102.28 |
-| Decision Tree Regressor | 63.18 ± 29.47 | 28.329 | 56.658 | 0.7825 | 1.380 | 0.036 | 70.65 |
-| **XGBoost Regressor (`--monotone` `square_feet`)** | **53.23 ± 22.10** | **23.393** | **45.912** | **0.8572** | 1.091 | 0.053 | 689.92 |
+| Linear Regression | 169.29 ± 8.55 | 73.015 | 151.113 | 0.4581 | 0.305 | 0.019 | 5.84 |
+| AdaBoost Regressor | 136.54 ± 9.30 | 98.043 | 139.633 | 0.5373 | 15.017 | 0.155 | 129.47 |
+| Decision Tree Regressor | 79.23 ± 6.84 | 39.337 | 77.191 | 0.8586 | 0.846 | 0.035 | 83.06 |
+| **XGBoost Regressor (monotone `square_feet`)** | **82.20 ± 6.52** | **40.157** | **72.571** | **0.8750** | 0.659 | 0.036 | 701.34 |
 
 ### Classification (Threshold = `0.50`)
 | Model | CV ROC-AUC (mean ± std) | Test Acc | Test Prec | Test Rec | Test F1 | Test Spec | Test ROC-AUC | Size (KB) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Logistic Regression | 0.8712 ± 0.0333 | 0.8199 | 0.7410 | 0.2531 | 0.3774 | **0.9757** | 0.9042 | 5.82 |
-| AdaBoost Classifier | 0.9226 ± 0.0263 | 0.8930 | 0.8497 | 0.6118 | 0.7114 | 0.9703 | 0.9227 | 61.41 |
-| Decision Tree Classifier | 0.9456 ± 0.0560 | 0.9232 | 0.8509 | 0.7807 | 0.8143 | 0.9624 | 0.9494 | 31.69 |
-| **XGBoost Classifier (`--monotone` `square_feet`)** | **0.9767 ± 0.0170** | **0.9327** | **0.8870** | **0.7884** | **0.8348** | 0.9724 | **0.9761** | 440.80 |
+| Logistic Regression | 0.8852 ± 0.0101 | 0.8649 | 0.8119 | 0.5007 | 0.6194 | **0.9674** | 0.8946 | 5.85 |
+| AdaBoost Classifier | 0.8977 ± 0.0090 | 0.8670 | 0.7150 | 0.6554 | 0.6839 | 0.9265 | 0.9037 | 62.54 |
+| Decision Tree Classifier | 0.9406 ± 0.0156 | 0.9001 | 0.7901 | 0.7422 | 0.7654 | 0.9445 | 0.9458 | 23.58 |
+| **XGBoost Classifier (monotone `square_feet`)** | **0.9454 ± 0.0107** | **0.9142** | **0.8516** | **0.7378** | **0.7906** | 0.9638 | **0.9550** | 495.47 |
 
 ### Clustering (`565` Buildings, No Target Labels, `k = 4`)
 | Method | Silhouette | Davies–Bouldin | Calinski–Harabasz | Iterations | Size (KB) |
@@ -142,13 +142,13 @@ smart-energy-ml/
 
 ## 6. Controlled Experiments (E01–E09) & Extended Diagnostics
 Full results live in `models/experiments_e01_e09.csv` and `notebooks/02_modeling_diagnostics_and_experiments.ipynb`:
-- **E01 (Imputation):** Median (`107.23`) and mean (`107.24`) CV RMSE performed nearly identically.
-- **E02 (Outliers):** Fold-wise train-only IQR weather clipping slightly increased CV RMSE (`107.23 → 107.26`). Notebook 02 additionally compares Z-score clipping (`|z| > 3`).
-- **E03 (Scaling):** Unscaled Logistic Regression failed to converge (`31.7s`, CV AUC `0.8078`); `StandardScaler` converged in **49 iterations (`1.9s`)** with CV AUC **`0.8712`**.
-- **E04 (Features):** Engineered features slightly trailed the 11-col baseline on CV for `LinearRegression` (`107.23` vs `106.72`), but improved Nov–Dec test RMSE (`88.51` vs `89.97`).
-- **E05 (PCA):** PCA (`95.65%` variance) compressed `34 → 18` features but worsened CV RMSE (`107.23 → 127.02`).
-- **E06 (Tuning):** 5-fold CV tuning pruned overfitting sharply (`dt_clf` CV AUC `0.9073 → 0.9666`; `dt_reg` CV RMSE `63.04 → 53.40`).
-- **E07 (Fair Ensemble):** Identical base trees proved AdaBoost beats single Decision Trees on both tasks (`+0.0908` CV AUC; `-16.97` CV RMSE).
+- **E01 (Imputation):** Median (`169.29`) and mean (`169.29`) CV RMSE performed nearly identically.
+- **E02 (Outliers):** Fold-wise train-only IQR weather clipping matched no clipping (`169.29` CV RMSE). Notebook 02 additionally compares Z-score clipping (`|z| > 3`).
+- **E03 (Scaling):** Unscaled Logistic Regression failed to converge (`22.1s`, CV AUC `0.8467`, Test F1 `0.4191`); `StandardScaler` converged in **62 iterations (`2.4s`)** with CV AUC **`0.8852`** and Test F1 **`0.6194`**.
+- **E04 (Features):** Engineered features beat the 11-col baseline on **both** CV (`169.29` vs `169.79`) and Test (`151.11` vs `152.37`).
+- **E05 (PCA):** PCA (`96.02%` variance) compressed `35 → 18` features but worsened CV RMSE (`169.29 → 190.69`).
+- **E06 (Tuning):** 5-fold CV tuning boosted `dt_clf` CV AUC `0.9010 → 0.9595` (Test `0.9715`) and cut `dt_reg` CV RMSE `72.67 → 68.81` (Test `R² = 0.906`).
+- **E07 (Fair Ensemble):** Identical base trees proved AdaBoost beats single Decision Trees on both tasks (`+0.0506` CV AUC; Test RMSE `144.37 → 139.63`).
 - **E08 & E09 (Clustering):** K-Means++ converged in fewer iterations than random (`11` vs `19`). Notebook 02 adds the **Ward dendrogram** and compares `ward` vs `complete`, `average`, and `single` linkage.
 - **Notebook 02 Extensions:** Encoding comparison (`OneHotEncoder` vs `OrdinalEncoder`), Class imbalance (`class_weight="balanced"`), Feature selection (`VarianceThreshold` + `SelectKBest` + `Lasso`), Linear Regression residuals & Q-Q plots, ROC/PR curves for all 4 classifiers, Decision Tree depth/pruning curves + tree diagram, and AdaBoost `n_estimators × learning_rate` grid.
 
@@ -157,7 +157,7 @@ Full results live in `models/experiments_e01_e09.csv` and `notebooks/02_modeling
 ## 7. Three Bonus Challenges (`src/bonus.py`)
 1. **Explainable AI — SHAP:** Global (`n=500`) and local high/low explanations for XGBoost Classification & Regression (top driver: `num__square_feet`), using `shap.TreeExplainer` when installed or XGBoost's native exact TreeSHAP (`pred_contribs=True`).
 2. **Robustness Testing:** Clean vs. corrupted test evaluation under missing values (`10%–40%`), Gaussian noise (`0.25×–1.0× std`), and extreme additive outliers (`+3/+5/+10 std`).
-3. **Dynamic Decision Threshold:** Evaluated `0.10–0.90` and selected optimal F1 on **dev-validation only** (`0.35` for Logistic Regression lifted independent test F1 from `0.3774 → 0.5444` and Recall from `0.2531 → 0.4479`).
+3. **Dynamic Decision Threshold:** Evaluated `0.10–0.90` and selected optimal F1 on **dev-validation only** (`0.40` for **both** models: XGBoost Test Recall `0.7378 → 0.7939`, F1 `0.7906 → 0.7910`; Logistic Regression Test Recall `0.5007 → 0.6047`, F1 `0.6194 → 0.6753`).
 
 ---
 
@@ -170,9 +170,9 @@ pip install -r requirements.txt
 #    train.csv, building_metadata.csv, weather_train.csv
 
 # 3. Run pipeline (already executed; rerun only to regenerate artifacts)
-#    --monotone enforces non-decreasing predictions with square_feet on XGBoost Regressor
+#    monotone constraints on square_feet are enabled by default for XGBoost Regressor & Classifier
 python -m src.data_prep
-python -m src.train --monotone
+python -m src.train
 python -m src.experiments
 python -m src.bonus
 

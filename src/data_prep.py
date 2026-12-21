@@ -28,7 +28,7 @@ except ModuleNotFoundError:
 SELECTED_SITES = [0, 1, 2, 3]        # Four diverse real-world campus/building sites
 METER_TYPE = 0                       # 0 = electricity
 MAX_ROWS = 120_000                   # Fast to train while well above 10,000-row minimum
-MAX_BUILDINGS = 80                   # Diverse building sample across sites & building types
+MAX_BUILDINGS = 565                  # Include all valid buildings across sites 0-3 for smoother floor-area coverage
 MIN_BUILDING_HOURS = 24              # Minimum valid hourly readings per building profile
 SITE0_OUTAGE_CUTOFF = "2016-05-21"   # Documented ASHRAE Site 0 early-2016 zero outage
 SITE0_KBTU_TO_KWH = 0.2931           # Convert Site 0 electricity from kBTU to kWh
