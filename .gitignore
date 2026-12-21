@@ -1,7 +1,6 @@
 # Raw & large data files
 data/raw/*.csv
 data/raw/*.zip
-data/processed/*.csv
 
 # Trained model binaries (optional: remove if you commit small models)
 # models/*.joblib

@@ -89,7 +89,8 @@ smart-energy-ml/
 │   └── figures/                                  # Diagnostic plots exported by Notebook 02
 ├── notebooks/
 │   ├── 01_phase1_eda.ipynb                       # Executed EDA: 12 Qs, 9 chart types, 6 insights
-│   └── 02_modeling_diagnostics_and_experiments.ipynb  # Diagnostics, tuning, ROC, tree, dendrogram, E01–E09
+│   ├── 02_modeling_diagnostics_and_experiments.ipynb  # Diagnostics, tuning, ROC, tree, dendrogram, E01–E09
+│   └── Smart_Energy_Standalone.ipynb             # All-in-one standalone notebook — full pipeline, 0 src/ imports
 ├── samples/                                      # Edge-case CSVs for live demo & testing
 │   ├── valid_sample.csv
 │   ├── reordered_missing_unknown_invalid.csv
